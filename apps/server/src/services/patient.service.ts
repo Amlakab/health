@@ -12,28 +12,51 @@ function generateMrn(): string {
   return `MRN-${Date.now().toString(36).toUpperCase()}-${crypto.randomInt(1000, 9999)}`;
 }
 
-export async function registerPatient(input: PatientRegistrationInput, registeredById?: string) {
+export async function registerPatient(input: any, registeredById?: string) {
+  // Create a default email if one isn't provided (since the frontend email is optional)
+  const email = input.email || `${Date.now()}@temp-patient.com`;
+  
   const existing = await prisma.user.findUnique({
-    where: { email: input.email },
+    where: { email },
   });
   if (existing) throw new AppError("Email already registered", 409);
 
-  const passwordHash = await bcrypt.hash(input.password, BCRYPT_ROUNDS);
+  // Default password if not provided by the UI
+  const passwordHash = await bcrypt.hash(input.password || "Password123!", BCRYPT_ROUNDS);
+
+  // 🔥 COMBINE the names sent from the frontend form
+  const fullName = [input.firstName, input.middleName, input.lastName]
+    .filter(Boolean)
+    .join(" ");
+
+  // 🔥 COMBINE address fields
+  const addressLine1 = [input.state, input.subcity, input.wereda, input.kebele, input.houseNumber]
+    .filter(Boolean)
+    .join(", ");
 
   const user = await prisma.user.create({
     data: {
-      email: input.email,
+      email,
       passwordHash,
       role: "PATIENT",
-      phone: input.phone,
+      phone: input.emergencyPhone || "0000000000",
       patient: {
         create: {
           mrn: generateMrn(),
-          fullName: input.fullName,
+          fullName,
           dateOfBirth: input.dateOfBirth ? new Date(input.dateOfBirth) : undefined,
           gender: input.gender,
-          bloodGroup: input.bloodGroup,
-          registeredById,
+          bloodGroup: input.bloodGroup || "Unknown",
+          maritalStatus: input.maritalStatus,
+          occupation: input.occupation,
+          addressLine1,
+          emergencyContacts: {
+            create: {
+              name: input.emergencyName,
+              relationship: input.emergencyRelationship || "Unknown",
+              phone: input.emergencyPhone,
+            }
+          }
         },
       },
     },

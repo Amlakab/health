@@ -751,11 +751,14 @@ async function main() {
   ];
 
   for (const test of labTests) {
-    await prisma.labTest.upsert({
-      where: { code: test.code },
-      update: {},
-      create: test,
-    });
+    await prisma.labTest.create({
+      data: {
+      name: test.name,
+      code: test.code,
+      category: test.category,
+      sampleType: test.sampleType,
+      price: test.price,
+  }});
   }
   const labTestByCode = new Map((await prisma.labTest.findMany()).map((t) => [t.code, t]));
 

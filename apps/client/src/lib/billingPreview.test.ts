@@ -1,15 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { previewDiscount } from "./billingPreview";
 
-/**
- * Discount live-total preview (Phase 3.2).
- *
- * The preview must agree with the server's `computeTotals`, whose order is not
- * arbitrary: discount off the subtotal, tax on the discounted amount, insurance
- * on what remains. A preview that used the wrong order would show a total the
- * finalised bill then overrode — exactly what a clerk notices only after the
- * patient has already paid.
- */
+
 
 const baseBill = {
   subtotal: 100,

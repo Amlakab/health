@@ -11,8 +11,56 @@ import Landing from "./pages/Landing";
 import LoginPage from "./pages/Login";
 import ForgotPassword from "./pages/ForgotPassword";
 import VerifyEmail from "./pages/VerifyEmail";
+import ProcedureTypes from "./pages/ProcedureTypes";
+import Procedures from "./pages/Procedures";
+import ProcedureTemplates from "./pages/ProcedureTemplates";
 import OAuthCallback from "./pages/OAuthCallback";
-
+import Assignments from "./pages/Assignments";
+import CancelledAppointments from "./pages/CancelledAppointments";
+import Triage from "./pages/Triage";
+import Visits from "./pages/Visits";
+import BoardMembers from "./pages/BoardMembers";
+import Rooms from "./pages/Rooms";
+import Machines from "./pages/Machines";
+import Meal from "./pages/Meal";
+import SurgeryAppointments from "./pages/SurgeryAppointments";
+import OutsideOrders from "./pages/OutsideOrders";
+import MealService from "./pages/MealService";
+import AmbulanceService from "./pages/AmbulanceService";
+import Vaccines from "./pages/Vaccines";
+import PhysicalExamOptions from "./pages/PhysicalExamOptions";
+import Suppliers from "./pages/Suppliers";
+import DialysisMachine from "./pages/DialysisMachine";
+import LabResultTemplate from "./pages/LabResultTemplate";
+import MappingTable from "./pages/MappingTable";
+import ServiceChargeList from "./pages/ServiceChargeList";
+import LabTests from "./pages/LabTests";
+import Consultation from "./pages/Consultation";
+import AvailableTests from "./pages/AvailableTests";
+import DischargeEducation from "./pages/DischargeEducation";
+import Queues from "./pages/Queues";
+import Users from "./pages/Users";
+import UserDetails from "./pages/UserDetails";
+import Groups from "./pages/Groups";
+import ResultProgress from "./pages/ResultProgress";
+import OtherServices from "./pages/OtherServices";
+import AllergySettings from "./pages/AllergySettings";
+import MeasuringUnits from "./pages/MeasuringUnits";
+import Wards from "./pages/Wards";
+import MarkupPrices from "./pages/MarkupPrices";
+import DepositOptions from "./pages/DepositOptions";
+import Events from "./pages/Events";
+import ChiefComplaints from "./pages/ChiefComplaints";
+import RiskFactors from "./pages/RiskFactors";
+import PlaneOfCare from "./pages/PlaneOfCare";
+import Holidays from "./pages/Holidays";
+import ServiceTemplates from "./pages/ServiceTemplates";
+import WardDetails from "./pages/WardDetails";
+import Banks from "./pages/Banks";
+import PosMachines from "./pages/PosMachines";
+import GroupDetails from "./pages/GroupDetails";
+import EditPatient from "./pages/EditPatient";
+import OPDObservation from "./pages/OPDObservation";
 /**
  * Route-level code splitting.
  *
@@ -400,6 +448,56 @@ function RoutesWithKey() {
             <Route path="/patients" element={<PatientList />} />
             <Route path="/patients/register" element={<PatientRegistration />} />
             <Route path="/patients/:id" element={<PatientDetail />} />
+            <Route path="/assignments" element={<Assignments />} />
+            <Route path="/triage" element={<Triage />} />
+            <Route path="/cancelled-appointments" element={<CancelledAppointments />} />
+            <Route path="/visits" element={<Visits />} />
+<Route path="/visits/consultation" element={<Consultation />} />
+<Route path="/visits/discharge-education" element={<DischargeEducation />} />
+<Route path="/visits/queues" element={<Queues />} />
+<Route path="/patients/:id" element={<PatientDetail />} />
+<Route path="/patients/:id/edit" element={<EditPatient />} />
+<Route path="/settings/service-charge" element={<ServiceChargeList />} />
+<Route path="/settings/lab-tests" element={<LabTests />} />
+<Route path="/settings/lab-result-template" element={<LabResultTemplate />} />
+<Route path="/settings/mapping-table" element={<MappingTable />} />
+<Route path="/settings/procedure-types" element={<ProcedureTypes />} />
+<Route path="/settings/procedures" element={<Procedures />} />
+<Route path="/settings/procedures/:id" element={<ProcedureTemplates />} />
+<Route path="/visits/result-progress" element={<ResultProgress />} />
+<Route path="/visits/opd-observation" element={<OPDObservation />} />
+<Route path="/settings/board-members" element={<BoardMembers />} />
+<Route path="/settings/rooms" element={<Rooms />} />
+<Route path="/settings/machines" element={<Machines />} />
+<Route path="/users" element={<Users />} />
+<Route path="/users/:id" element={<UserDetails />} />
+<Route path="/groups" element={<Groups />} />
+<Route path="/settings/meal" element={<Meal />} />
+<Route path="/settings/dialysis-machine" element={<DialysisMachine />} />
+<Route path="/settings/other-services" element={<OtherServices />} />
+<Route path="/settings/allergy" element={<AllergySettings />} />
+<Route path="/settings/measuring-units" element={<MeasuringUnits />} />
+<Route path="/settings/banks" element={<Banks />} />
+<Route path="/settings/pos-machine" element={<PosMachines />} />
+<Route path="/settings/available-tests" element={<AvailableTests />} />
+<Route path="/settings/vaccinations" element={<Vaccines />} />
+<Route path="/settings/physical-exam" element={<PhysicalExamOptions />} />
+<Route path="/settings/supplier" element={<Suppliers />} />
+<Route path="/settings/ward" element={<Wards />} />
+<Route path="/settings/markup-price" element={<MarkupPrices />} />
+<Route path="/settings/deposit-options" element={<DepositOptions />} />
+<Route path="/settings/events" element={<Events />} />
+<Route path="/settings/chief-complaint" element={<ChiefComplaints />} />
+<Route path="/settings/risk-factor" element={<RiskFactors />} />
+<Route path="/settings/plane-of-care" element={<PlaneOfCare />} />
+<Route path="/settings/holiday" element={<Holidays />} />
+<Route path="/request-mgt/surgery-appointment" element={<SurgeryAppointments />} />
+<Route path="/request-mgt/outside-order" element={<OutsideOrders />} />
+<Route path="/request-mgt/meal-service" element={<MealService />} />
+<Route path="/groups/:id" element={<GroupDetails />} />
+<Route path="/request-mgt/ambulance-service" element={<AmbulanceService />} />
+<Route path="/settings/service-template" element={<ServiceTemplates />} />
+<Route path="/settings/wards/:id" element={<WardDetails />} />
             <Route path="/notifications/preferences" element={<NotificationPreferences />} />
             <Route path="/chat" element={<ChatPage />} />
             <Route path="/settings" element={<AccountSettings />} />

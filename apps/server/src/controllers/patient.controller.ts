@@ -4,6 +4,7 @@ import { sendSuccess, sendPaginated } from "../utils/apiResponse.js";
 
 export async function register(req: Request, res: Response, next: NextFunction) {
   try {
+    // req.body contains the form data from the frontend
     const patient = await patientService.registerPatient(req.body, req.user?.userId);
     sendSuccess(res, patient, 201);
   } catch (err) {

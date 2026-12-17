@@ -3,6 +3,7 @@ import * as appointmentService from "../services/appointment.service.js";
 import * as slotService from "../services/slot.service.js";
 import * as patientService from "../services/patient.service.js";
 import { sendSuccess, sendPaginated } from "../utils/apiResponse.js";
+import * as doctorService from "../services/doctor.service.js";
 
 export async function book(req: Request, res: Response, next: NextFunction) {
   try {
@@ -20,6 +21,52 @@ export async function book(req: Request, res: Response, next: NextFunction) {
     next(err);
   }
 }
+ 
+export async function getAssignmentsTable(req: Request, res: Response, next: NextFunction) {
+  try {
+    const assignments = await appointmentService.getAssignmentsForTable(
+      {
+        search: req.query.search as string,
+        doctorId: req.query.doctorId as string,
+        date: req.query.date as string,
+      },
+      req.user!
+    );
+    sendSuccess(res, assignments);
+  } catch (err) {
+    next(err);
+  }
+} 
+
+export async function getConsultationsTable(req: Request, res: Response, next: NextFunction) {
+  try {
+    const consultations = await appointmentService.getConsultationsForTable(
+      {
+        search: req.query.search as string,
+        showOnlyMine: req.query.showOnlyMine === "true",
+      },
+      req.user!
+    );
+    sendSuccess(res, consultations);
+  } catch (err) {
+    next(err);
+  }
+}
+export async function getVisitsTable(req: Request, res: Response, next: NextFunction) {
+  try {
+    const visits = await appointmentService.getVisitsForTable(
+      {
+        search: req.query.search as string,
+        status: req.query.status as string,
+        showOnlyMine: req.query.showOnlyMine === "true",
+      },
+      req.user!
+    );
+    sendSuccess(res, visits);
+  } catch (err) {
+    next(err);
+  }
+} 
 
 export async function bookWalkIn(req: Request, res: Response, next: NextFunction) {
   try {

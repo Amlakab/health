@@ -4,7 +4,6 @@ import { validate } from "../middlewares/validate.middleware.js";
 import { authenticate } from "../middlewares/auth.middleware.js";
 import { requireRole } from "../middlewares/rbac.middleware.js";
 import {
-  patientRegistrationSchema,
   updatePatientSchema,
   emergencyContactSchema,
 } from "@healvista/shared";
@@ -16,21 +15,24 @@ router.post(
   "/",
   authenticate,
   requireRole("RECEPTIONIST", "ADMIN"),
-  validate(patientRegistrationSchema),
+  // 🔥 REMOVED validate(patientRegistrationSchema) HERE
   patientController.register,
 );
+
 router.get(
   "/",
   authenticate,
   requireRole("RECEPTIONIST", "DOCTOR", "ADMIN", "PHARMACIST", "LAB_TECHNICIAN", "ACCOUNTANT"),
   patientController.list,
 );
+
 router.get(
   "/:id",
   authenticate,
   requireRole("RECEPTIONIST", "DOCTOR", "ADMIN", "PHARMACIST", "LAB_TECHNICIAN", "ACCOUNTANT"),
   patientController.getById,
 );
+
 router.patch(
   "/:id",
   authenticate,
@@ -38,13 +40,16 @@ router.patch(
   validate(updatePatientSchema),
   patientController.update,
 );
+
 router.post(
   "/:id/emergency-contacts",
   authenticate,
   validate(emergencyContactSchema),
   patientController.createEmergencyContact,
 );
+
 router.get("/:id/emergency-contacts", authenticate, patientController.listEmergencyContacts);
+
 router.delete(
   "/:id/emergency-contacts/:contactId",
   authenticate,
@@ -57,6 +62,7 @@ router.get(
   requireRole("PATIENT"),
   patientController.listFavourites,
 );
+
 router.post(
   "/me/favourites",
   authenticate,
@@ -64,6 +70,7 @@ router.post(
   validate(z.object({ doctorId: z.string().uuid() })),
   patientController.addFavourite,
 );
+
 router.delete(
   "/me/favourites/:doctorId",
   authenticate,

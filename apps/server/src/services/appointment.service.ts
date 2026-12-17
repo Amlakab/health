@@ -36,9 +36,6 @@ const FRONT_DESK_ROLES = ["RECEPTIONIST", "ADMIN"];
 
 /**
  * Resolves the appointment filter a caller is allowed to use.
- *
- * `requireRole()` proves the caller is *a* doctor, not *this* appointment's doctor —
- * so scope is resolved here and applied in the query, never after it.
  */
 async function resolveAppointmentScope(actor: Actor): Promise<{
   patientIds?: string[];
@@ -53,8 +50,6 @@ async function resolveAppointmentScope(actor: Actor): Promise<{
     });
     if (!patient) throw new AppError("Patient record not found", 404);
 
-    // A patient's own appointments plus those of anyone they are an authorised
-    // guardian for. Booking permission is the relevant one here, not records.
     const dependents = await getDependentPatientIds(patient.id, "booking");
     return { patientIds: [patient.id, ...dependents] };
   }
@@ -71,10 +66,6 @@ async function resolveAppointmentScope(actor: Actor): Promise<{
   throw new AppError("Not authorised to view appointments", 403);
 }
 
-/**
- * Loads an appointment and asserts the caller may see it.
- * Throws 403 rather than 404 only when the record exists but is someone else's.
- */
 async function assertCanAccessAppointment(appointmentId: string, actor: Actor) {
   const appointment = await prisma.appointment.findUnique({
     where: { id: appointmentId },
@@ -91,8 +82,6 @@ async function assertCanAccessAppointment(appointmentId: string, actor: Actor) {
   if (actor.role === "PATIENT" && appointment.patient?.userId === actor.userId) return;
   if (actor.role === "DOCTOR" && appointment.doctor?.userId === actor.userId) return;
 
-  // A guardian reaches their dependant's appointment. Checked after the direct match
-  // so the common case costs no extra query.
   if (actor.role === "PATIENT") {
     const self = await prisma.patient.findUnique({
       where: { userId: actor.userId },
@@ -115,6 +104,7 @@ function getMaxCheckInWindow(slotStart: Date): Date {
   return new Date(slotStart.getTime() + 30 * 60 * 1000);
 }
 
+// 🔥 FIXED: Combined Walk-in and Regular booking
 export async function bookAppointment(data: {
   patientId: string;
   doctorId: string;
@@ -124,15 +114,22 @@ export async function bookAppointment(data: {
   source?: "ONLINE" | "WALK_IN" | "PHONE";
   createdById?: string;
 }) {
-  const slot = await prisma.appointmentSlot.findUnique({
-    where: { id: data.slotId },
-    include: { appointment: true },
-  });
-  if (!slot) throw new AppError("Slot not found", 404);
-  if (slot.isBlocked) throw new AppError("This slot is blocked", 400);
-  if (slot.isBooked || slot.appointment) throw new AppError("Slot already booked", 409);
-  if (slot.doctorId !== data.doctorId)
-    throw new AppError("Slot does not belong to this doctor", 400);
+  let slot: any = null;
+  const isWalkIn = data.slotId.startsWith("WALK_IN_");
+
+  if (isWalkIn) {
+    slot = { startTime: new Date(), endTime: new Date(Date.now() + 15 * 60000) };
+  } else {
+    slot = await prisma.appointmentSlot.findUnique({
+      where: { id: data.slotId },
+      include: { appointment: true },
+    });
+    if (!slot) throw new AppError("Slot not found", 404);
+    if (slot.isBlocked) throw new AppError("This slot is blocked", 400);
+    if (slot.isBooked || slot.appointment) throw new AppError("Slot already booked", 409);
+    if (slot.doctorId !== data.doctorId)
+      throw new AppError("Slot does not belong to this doctor", 400);
+  }
 
   const patient = await prisma.patient.findUnique({ where: { id: data.patientId } });
   if (!patient) throw new AppError("Patient not found", 404);
@@ -146,13 +143,8 @@ export async function bookAppointment(data: {
         appointmentNo,
         patientId: data.patientId,
         doctorId: data.doctorId,
-        slotId: data.slotId,
+        slotId: isWalkIn ? null : data.slotId, // Set null for walk-ins
         departmentId: data.departmentId ?? null,
-        // Every booking is confirmed on creation. Billing is post-visit — the bill is
-        // raised when the consultation completes — so there is nothing to pay at
-        // booking time. The old `PENDING_PAYMENT` default waited on a payment that
-        // could never be made, which left online bookings unable to check in and
-        // without reminders or a chat thread.
         status: "CONFIRMED",
         source: data.source ?? "ONLINE",
         reasonNote: data.reasonNote ?? null,
@@ -166,10 +158,16 @@ export async function bookAppointment(data: {
       },
     });
 
-    await prisma.appointmentSlot.update({
-      where: { id: data.slotId },
-      data: { isBooked: true },
-    });
+    if (!isWalkIn) {
+      await prisma.appointmentSlot.update({
+        where: { id: data.slotId },
+        data: { isBooked: true },
+      });
+      await unlockSlotInRedis(data.slotId);
+      if (redis) {
+        await redis.del(`slots:${data.doctorId}:*`);
+      }
+    }
 
     const actorId = data.createdById || patient.userId;
     await writeAuditLog({
@@ -179,11 +177,6 @@ export async function bookAppointment(data: {
       targetId: appointment.id,
       metadata: { slotId: data.slotId, doctorId: data.doctorId },
     });
-
-    await unlockSlotInRedis(data.slotId);
-    if (redis) {
-      await redis.del(`slots:${data.doctorId}:*`);
-    }
 
     if (appointment.status === "CONFIRMED") {
       try {
@@ -265,14 +258,9 @@ export async function getAppointments(
     limit = 20,
   } = filters;
 
-  // Scope first, then apply the caller's own filters — a requested filter can
-  // narrow the scope but must never widen it.
   const scope = await resolveAppointmentScope(actor);
 
   if (scope.patientIds) {
-    // A requested patientId may narrow the scope to one dependant, but only if it is
-    // already inside it. Anything else falls back to the full authorised set rather
-    // than honouring the request.
     where.patientId =
       patientId && scope.patientIds.includes(patientId) ? patientId : { in: scope.patientIds };
   } else if (patientId) {
@@ -296,8 +284,6 @@ export async function getAppointments(
         patient: { select: { id: true, fullName: true, mrn: true } },
         doctor: { select: { id: true, fullName: true } },
         slot: true,
-        // Lets the appointment card deep-link straight into the patient's
-        // conversation with the treating doctor.
         chatThread: { select: { id: true } },
       },
       orderBy: { createdAt: "desc" },
@@ -359,10 +345,12 @@ export async function cancelAppointment(
       },
     });
 
-    await tx.appointmentSlot.update({
-      where: { id: appointment.slotId },
-      data: { isBooked: false },
-    });
+    if (appointment.slotId) {
+      await tx.appointmentSlot.update({
+        where: { id: appointment.slotId },
+        data: { isBooked: false },
+      });
+    }
 
     return updated;
   });
@@ -375,7 +363,9 @@ export async function cancelAppointment(
     metadata: { reason, slotId: appointment.slotId },
   });
 
-  await unlockSlotInRedis(appointment.slotId);
+  if (appointment.slotId) {
+    await unlockSlotInRedis(appointment.slotId);
+  }
   if (redis) {
     await redis.del(`slots:${appointment.doctorId}:*`);
   }
@@ -390,7 +380,7 @@ export async function cancelAppointment(
       linkUrl: `/patient/appointments`,
       data: {
         doctorName: appointment.doctor.fullName,
-        date: appointment.slot.startTime.toISOString().split("T")[0],
+        date: appointment.slot?.startTime.toISOString().split("T")[0] || "N/A",
         reason,
       },
     });
@@ -424,9 +414,11 @@ export async function rescheduleAppointment(
   }
 
   const now = new Date();
-  const twoHoursBefore = new Date(appointment.slot.startTime.getTime() - 2 * 60 * 60 * 1000);
-  if (now > twoHoursBefore) {
-    throw new AppError("Cannot reschedule within 2 hours of the appointment", 400);
+  if (appointment.slot) {
+    const twoHoursBefore = new Date(appointment.slot.startTime.getTime() - 2 * 60 * 60 * 1000);
+    if (now > twoHoursBefore) {
+      throw new AppError("Cannot reschedule within 2 hours of the appointment", 400);
+    }
   }
 
   const MAX_RESCHEDULES = 3;
@@ -448,10 +440,12 @@ export async function rescheduleAppointment(
 
   try {
     const rescheduled = await prismaDirect.$transaction(async (tx) => {
-      await tx.appointmentSlot.update({
-        where: { id: appointment.slotId },
-        data: { isBooked: false },
-      });
+      if (appointment.slotId) {
+        await tx.appointmentSlot.update({
+          where: { id: appointment.slotId },
+          data: { isBooked: false },
+        });
+      }
 
       await tx.appointmentSlot.update({
         where: { id: newSlotId },
@@ -478,49 +472,48 @@ export async function rescheduleAppointment(
       metadata: { oldSlotId: appointment.slotId, newSlotId, reason },
     });
 
-    await unlockSlotInRedis(appointment.slotId);
+    if (appointment.slotId) {
+      await unlockSlotInRedis(appointment.slotId);
+    }
     if (redis) {
       await redis.del(`slots:${appointment.doctorId}:*`);
     }
 
     try {
       await clearReminderJobIds(appointmentId);
-      const newSlot = await prisma.appointmentSlot.findUnique({ where: { id: newSlotId } });
-      if (newSlot) {
-        const slotTime = newSlot.startTime.getTime();
-        const jobIds: string[] = [];
-        const twentyFourHoursBefore = slotTime - 24 * 60 * 60 * 1000;
-        const oneHourBefore = slotTime - 60 * 60 * 1000;
+      const slotTime = newSlot.startTime.getTime();
+      const jobIds: string[] = [];
+      const twentyFourHoursBefore = slotTime - 24 * 60 * 60 * 1000;
+      const oneHourBefore = slotTime - 60 * 60 * 1000;
 
-        if (twentyFourHoursBefore > now.getTime()) {
-          const id = await addReminderJob(twentyFourHoursBefore - now.getTime(), {
-            appointmentId,
-            type: "24h",
-          });
-          if (id) jobIds.push(id);
-        }
-        if (oneHourBefore > now.getTime()) {
-          const id = await addReminderJob(oneHourBefore - now.getTime(), {
-            appointmentId,
-            type: "1h",
-          });
-          if (id) jobIds.push(id);
-        }
-        if (jobIds.length > 0) await storeReminderJobId(appointmentId, jobIds);
-
-        await dispatchNotification({
-          userId: appointment.patient.userId,
-          type: "APPOINTMENT_RESCHEDULED",
-          title: "Appointment Rescheduled",
-          message: `Your appointment with Dr. ${appointment.doctor.fullName} has been moved to ${newSlot.startTime.toLocaleDateString()} at ${newSlot.startTime.toLocaleTimeString()}.`,
-          linkUrl: `/patient/appointments/${appointmentId}`,
-          data: {
-            doctorName: appointment.doctor.fullName,
-            newDate: newSlot.startTime.toISOString().split("T")[0],
-            newTime: newSlot.startTime.toTimeString().slice(0, 5),
-          },
+      if (twentyFourHoursBefore > now.getTime()) {
+        const id = await addReminderJob(twentyFourHoursBefore - now.getTime(), {
+          appointmentId,
+          type: "24h",
         });
+        if (id) jobIds.push(id);
       }
+      if (oneHourBefore > now.getTime()) {
+        const id = await addReminderJob(oneHourBefore - now.getTime(), {
+          appointmentId,
+          type: "1h",
+        });
+        if (id) jobIds.push(id);
+      }
+      if (jobIds.length > 0) await storeReminderJobId(appointmentId, jobIds);
+
+      await dispatchNotification({
+        userId: appointment.patient.userId,
+        type: "APPOINTMENT_RESCHEDULED",
+        title: "Appointment Rescheduled",
+        message: `Your appointment with Dr. ${appointment.doctor.fullName} has been moved to ${newSlot.startTime.toLocaleDateString()} at ${newSlot.startTime.toLocaleTimeString()}.`,
+        linkUrl: `/patient/appointments/${appointmentId}`,
+        data: {
+          doctorName: appointment.doctor.fullName,
+          newDate: newSlot.startTime.toISOString().split("T")[0],
+          newTime: newSlot.startTime.toTimeString().slice(0, 5),
+        },
+      });
     } catch (err) {
       console.error("[appointment] Failed to dispatch reschedule notification:", err);
     }
@@ -540,24 +533,24 @@ export async function checkInAppointment(qrToken: string, userId: string) {
     include: { slot: true, patient: true },
   });
   if (!appointment) throw new AppError("Invalid QR token", 404);
-  // PENDING_PAYMENT is accepted for bookings made before every booking was created
-  // CONFIRMED (see bookAppointment) — those patients still arrive at the desk.
   if (appointment.status !== "CONFIRMED" && appointment.status !== "PENDING_PAYMENT") {
     throw new AppError(`Cannot check in appointment with status ${appointment.status}`, 400);
   }
 
   const now = new Date();
-  const minWindow = getMinCheckInWindow(appointment.slot.startTime);
-  const maxWindow = getMaxCheckInWindow(appointment.slot.startTime);
+  if (appointment.slot) {
+    const minWindow = getMinCheckInWindow(appointment.slot.startTime);
+    const maxWindow = getMaxCheckInWindow(appointment.slot.startTime);
 
-  if (now < minWindow) {
-    throw new AppError(
-      "Too early to check in. Please arrive closer to your appointment time.",
-      400,
-    );
-  }
-  if (now > maxWindow) {
-    throw new AppError("Check-in window has passed. Please contact reception.", 400);
+    if (now < minWindow) {
+      throw new AppError(
+        "Too early to check in. Please arrive closer to your appointment time.",
+        400,
+      );
+    }
+    if (now > maxWindow) {
+      throw new AppError("Check-in window has passed. Please contact reception.", 400);
+    }
   }
 
   const checked = await prisma.appointment.update({
@@ -612,9 +605,6 @@ export async function completeConsultation(
     throw new AppError(`Cannot complete consultation from status ${appointment.status}`, 400);
   }
 
-  // A completed consultation with no signed note is an encounter with no record of
-  // what happened in it. Enforced in the service so no other caller can route around
-  // it. Unlike the billing and follow-up steps below, this one blocks.
   const { assertNoteSignedForCompletion } = await import("./note.service.js");
   await assertNoteSignedForCompletion(appointmentId);
 
@@ -623,9 +613,6 @@ export async function completeConsultation(
     data: { status: "COMPLETED", consultEndAt: new Date() },
   });
 
-  // Open a draft bill seeded with the consultation fee. Billing failures must never
-  // block a doctor from closing a consultation, so this is best-effort — reception
-  // can always raise the bill by hand.
   try {
     const { createBillForAppointment } = await import("./bill.service.js");
     await createBillForAppointment(appointmentId, doctorUserId);
@@ -633,10 +620,6 @@ export async function completeConsultation(
     console.error("[appointment] Failed to open bill for completed consultation:", err);
   }
 
-  // A doctor-set follow-up interval schedules a "time to book again" nudge. The
-  // delay is enqueued rather than stored, so a failure here must not undo a
-  // completed consultation. Deduplicated with the prescription path so a doctor who
-  // sets follow-up on both the prescription and the completion gets one reminder.
   if (followUpInDays && followUpInDays > 0) {
     try {
       await scheduleFollowUpReminder(appointmentId, followUpInDays);
@@ -663,10 +646,6 @@ export async function getAppointmentReceipt(appointmentId: string, actor: Actor)
   return appointment;
 }
 
-/**
- * Renders the appointment receipt as a PDF.
- * Returns a stream so the controller never buffers the whole document in memory.
- */
 export async function generateAppointmentReceiptPdf(appointmentId: string, actor: Actor) {
   const appointment = await getAppointmentReceipt(appointmentId, actor);
   const settings = await getHospitalSettingsForReceipt();
@@ -714,6 +693,169 @@ export async function generateAppointmentReceiptPdf(appointmentId: string, actor
   doc.end();
   return { doc, filename: `receipt-${appointment.appointmentNo}.pdf` };
 }
+
+export async function getConsultationsForTable(
+  filters: { search?: string; showOnlyMine?: boolean },
+  user: { userId: string; role: string }
+) {
+  const where: any = {
+    status: { in: ["IN_CONSULTATION", "COMPLETED"] }, 
+  };
+
+  if (user.role === "DOCTOR") {
+    const doctorProfile = await prisma.doctor.findUnique({
+      where: { userId: user.userId }
+    });
+    if (doctorProfile) where.doctorId = doctorProfile.id;
+  } else if (user.role === "ADMIN" && filters.showOnlyMine) {
+    const doctorProfile = await prisma.doctor.findUnique({
+      where: { userId: user.userId }
+    });
+    if (doctorProfile) where.doctorId = doctorProfile.id;
+  }
+
+  if (filters.search) {
+    where.OR = [
+      { patient: { fullName: { contains: filters.search, mode: 'insensitive' } } },
+      { patient: { mrn: { contains: filters.search, mode: 'insensitive' } } },
+      { doctor: { fullName: { contains: filters.search, mode: 'insensitive' } } },
+    ];
+  }
+
+  const consultations = await prisma.appointment.findMany({
+    where,
+    include: {
+      patient: true,
+      doctor: true,
+      department: true,
+    },
+    orderBy: { createdAt: 'desc' },
+  });
+
+  return consultations.map((c) => ({
+    id: c.id,
+    mrn: c.patient.mrn,
+    patientName: c.patient.fullName,
+    urgent: c.urgency || "false",
+    seen: "true",
+    room: c.department?.name || "General",
+    consultedDoctor: c.doctor.fullName,
+    consultingDoctor: c.doctor.fullName,
+    history: c.reasonNote || "N/A",
+    date: c.createdAt.toISOString(),
+  }));
+}
+    
+export async function getAssignmentsForTable(
+  filters: { search?: string; doctorId?: string; date?: string },
+  user: { userId: string; role: string }
+) {
+  const where: any = {
+    status: { notIn: ["CANCELLED", "COMPLETED"] }, 
+  };
+
+  if (user.role === "DOCTOR") {
+    const doctorProfile = await prisma.doctor.findUnique({
+      where: { userId: user.userId }
+    });
+    if (doctorProfile) where.doctorId = doctorProfile.id;
+  }
+
+  if (filters.doctorId) where.doctorId = filters.doctorId;
+  
+  if (filters.search) {
+    where.OR = [
+      { patient: { fullName: { contains: filters.search, mode: 'insensitive' } } },
+      { patient: { mrn: { contains: filters.search, mode: 'insensitive' } } },
+      { doctor: { fullName: { contains: filters.search, mode: 'insensitive' } } },
+    ];
+  }
+
+  const assignments = await prisma.appointment.findMany({
+    where,
+    include: {
+      patient: true,
+      doctor: true,
+      slot: true,
+      department: true,
+    },
+    orderBy: { createdAt: 'desc' },
+  });
+
+  return assignments.map((a) => ({
+    id: a.id,
+    mrn: a.patient.mrn,
+    patientName: a.patient.fullName,
+    date: a.slot?.startTime ? new Date(a.slot.startTime).toLocaleDateString() : new Date(a.createdAt).toLocaleDateString(),
+    doctorName: a.doctor.fullName,
+    specialty: a.department?.name || "General",
+    serviceType: a.source || "Outpatient",
+    startTime: a.slot?.startTime ? new Date(a.slot.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "N/A",
+    endTime: a.slot?.endTime ? new Date(a.slot.endTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "N/A",
+    appStatus: a.status === "CONFIRMED" ? "Visiting" : "Pending",
+    patientStatus: "Alert",
+    patientType: "New Patient",
+    orderedBy: a.createdById || "System",
+  }));
+}
+
+export async function getVisitsForTable(
+  filters: { search?: string; status?: string; showOnlyMine?: boolean },
+  user: { userId: string; role: string }
+) {
+  const where: any = {};
+
+  if (filters.status) {
+    // 🔥 FIX: Map "Opened" to valid Enum values
+    if (filters.status === "Opened") {
+      where.status = { in: ["CONFIRMED", "CHECKED_IN", "IN_CONSULTATION"] };
+    } else {
+      where.status = filters.status;
+    }
+  }
+
+  if (user.role === "DOCTOR") {
+    const doctorProfile = await prisma.doctor.findUnique({
+      where: { userId: user.userId }
+    });
+    if (!doctorProfile) throw new Error("Doctor profile not found");
+    where.doctorId = doctorProfile.id;
+  } else if (user.role === "ADMIN" && filters.showOnlyMine) {
+    const doctorProfile = await prisma.doctor.findUnique({
+      where: { userId: user.userId }
+    });
+    if (doctorProfile) where.doctorId = doctorProfile.id;
+  }
+
+  if (filters.search) {
+    where.OR = [
+      { patient: { fullName: { contains: filters.search, mode: 'insensitive' } } },
+      { patient: { mrn: { contains: filters.search, mode: 'insensitive' } } },
+    ];
+  }
+
+  const visits = await prisma.appointment.findMany({
+    where,
+    include: {
+      patient: true,
+      doctor: true,
+    },
+    orderBy: { createdAt: 'desc' },
+  });
+
+  return visits.map((visit) => ({
+    id: visit.id,
+    mrn: visit.patient.mrn,
+    patientName: visit.patient.fullName,
+    gender: visit.patient.gender,
+    date: visit.createdAt.toISOString(),
+    reason: visit.reasonNote || "N/A",
+    sensitivity: "Category II",
+    doctorName: visit.doctor.fullName,
+    serviceType: visit.source || "Outpatient",
+    consultStatus: visit.status,
+  }));
+} 
 
 async function getHospitalSettingsForReceipt() {
   const settings = await prisma.hospitalSettings.findUnique({ where: { id: "singleton" } });

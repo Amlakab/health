@@ -147,6 +147,7 @@ model User {
   twoFactorRecoveryCodes TwoFactorRecoveryCode[]
   exportRequests         DataExportRequest[]
   deletionRequests       AccountDeletionRequest[]
+  groups                 UserGroup[]
 
   @@index([role, isActive])
   @@map("users")
@@ -312,7 +313,7 @@ model Patient {
   favouriteDoctors  FavouriteDoctor[]
   guardianOf        PatientRelationship[] @relation("Guardian")
   guardedBy         PatientRelationship[] @relation("Dependent")
-  chatThreads       ChatThread[]      @relation("ChatThreadPatient")
+  chatThreads       ChatThread[]          @relation("ChatThreadPatient")
 
   @@index([fullName])
   @@index([createdAt])
@@ -359,7 +360,7 @@ model Doctor {
   noteTemplates NoteTemplate[]
   favouritedBy  FavouriteDoctor[]
   labOrders     LabOrder[]
-  chatThreads   ChatThread[]        @relation("ChatThreadDoctor")
+  chatThreads   ChatThread[]            @relation("ChatThreadDoctor")
 
   @@index([verificationStatus, averageRating])
   @@map("doctors")
@@ -853,22 +854,6 @@ model BatchRecall {
   @@map("batch_recalls")
 }
 
-model LabTest {
-  id              String  @id @default(uuid())
-  name            String  @unique
-  code            String  @unique
-  category        String
-  sampleType      String
-  price           Decimal @db.Decimal(10, 2)
-  turnaroundHours Int     @default(24)
-  referenceRange  String?
-  isActive        Boolean @default(true)
-
-  orderItems LabOrderItem[]
-
-  @@map("lab_tests")
-}
-
 model LabOrder {
   id                String         @id @default(uuid())
   orderNumber       String         @unique
@@ -919,6 +904,24 @@ model LabOrderItem {
   @@index([labOrderId])
   @@index([labTestId])
   @@map("lab_order_items")
+}
+
+model LabTest {
+  id         String  @id @default(uuid())
+  name       String
+  code       String? // 🔥 Added ? (Make optional)
+  category   String? // 🔥 Added ? (Make optional)
+  sampleType String? // 🔥 Added ? (Make optional)
+
+  abbr  String?
+  price Float   @default(0)
+  order Int     @default(0)
+
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  deletedAt     DateTime?
+  labOrderItems LabOrderItem[]
+  templates     LabResultTemplate[]
 }
 
 model Bill {
@@ -1069,16 +1072,16 @@ model NotificationPreference {
 }
 
 model ChatThread {
-  id            String       @id @default(uuid())
+  id            String        @id @default(uuid())
   /// Threads are either attached to an appointment (set) or a direct
   /// patient↔doctor conversation (null — then patientId/doctorId are set).
-  appointmentId String?      @unique
-  appointment   Appointment? @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  appointmentId String?       @unique
+  appointment   Appointment?  @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
   patientId     String?
-  patient       Patient?     @relation("ChatThreadPatient", fields: [patientId], references: [id], onDelete: Cascade)
+  patient       Patient?      @relation("ChatThreadPatient", fields: [patientId], references: [id], onDelete: Cascade)
   doctorId      String?
-  doctor        Doctor?      @relation("ChatThreadDoctor", fields: [doctorId], references: [id], onDelete: Cascade)
-  createdAt     DateTime     @default(now())
+  doctor        Doctor?       @relation("ChatThreadDoctor", fields: [doctorId], references: [id], onDelete: Cascade)
+  createdAt     DateTime      @default(now())
   /// Last activity, for ordering the thread list. Previously `createdAt` was
   /// overwritten on every send, which destroyed the real creation time.
   lastMessageAt DateTime?
@@ -1249,4 +1252,549 @@ model TwoFactorRecoveryCode {
 
   @@index([userId, usedAt])
   @@map("two_factor_recovery_codes")
+}
+
+model ServiceChargeList {
+  id          String    @id @default(uuid())
+  name        String
+  description String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+}
+
+model LabResultTemplate {
+  id          String    @id @default(uuid())
+  labTestId   String
+  result      String
+  description String?
+  sex         String? // e.g., "Male", "Female", "All"
+  minAge      Int?
+  maxAge      Int?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  labTest LabTest @relation(fields: [labTestId], references: [id])
+}
+
+model MappingTable {
+  id             String    @id @default(uuid())
+  senderTable    String
+  senderColumn   String
+  receiverColumn String
+  receiverTable  String
+  setting        String
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  deletedAt      DateTime?
+
+  @@unique([senderTable, senderColumn, receiverTable, receiverColumn])
+}
+
+model BoardMember {
+  id        String   @id @default(uuid())
+  name      String
+  type      String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model Room {
+  id        String   @id @default(uuid())
+  roomNo    String
+  ward      String
+  status    String   @default("Empty")
+  createdAt DateTime @default(now())
+}
+
+model Machine {
+  id          String   @id @default(uuid())
+  name        String
+  machineCode String
+  orderType   String?
+  status      String   @default("Active")
+  createdAt   DateTime @default(now())
+}
+
+model Meal {
+  id          String   @id @default(uuid())
+  name        String
+  price       Float
+  description String?
+  status      String   @default("Active")
+  createdAt   DateTime @default(now())
+}
+
+model DialysisMachine {
+  id        String   @id @default(uuid())
+  serialNo  String
+  machineNo String
+  status    String   @default("Active")
+  createdAt DateTime @default(now())
+}
+
+model OtherService {
+  id        String   @id @default(uuid())
+  name      String
+  remark    String?
+  price     Float
+  vatStatus String
+  createdAt DateTime @default(now())
+}
+
+model Allergy {
+  id          String   @id @default(uuid())
+  allergyType String
+  name        String
+  medicine    String
+  createdAt   DateTime @default(now())
+}
+
+model MeasuringUnit {
+  id        String   @id @default(uuid())
+  unit      String
+  createdAt DateTime @default(now())
+}
+
+model Bank {
+  id        String   @id @default(uuid())
+  name      String
+  createdAt DateTime @default(now())
+}
+
+model PosMachine {
+  id        String   @id @default(uuid())
+  name      String
+  mrc       String
+  addedDate DateTime @default(now())
+}
+
+model ProcedureType {
+  id        String   @id @default(uuid())
+  name      String
+  type      String
+  createdAt DateTime @default(now())
+}
+
+model Procedure {
+  id              String   @id @default(uuid())
+  name            String
+  procedureType   String
+  needsConsent    Boolean  @default(false)
+  procedureFor    String
+  priceAll        Float
+  priceInpatient  Float
+  priceOutpatient Float
+  priceEmergency  Float
+  status          String   @default("Active")
+  createdAt       DateTime @default(now())
+
+  templates ProcedureTemplate[]
+}
+
+model ProcedureTemplate {
+  id           String   @id @default(uuid())
+  procedureId  String
+  name         String
+  templateType String
+  content      String?
+  createdAt    DateTime @default(now())
+
+  procedure Procedure @relation(fields: [procedureId], references: [id])
+}
+
+model Vaccine {
+  id           String   @id @default(uuid())
+  vaccineType  String?
+  name         String
+  minAgeYears  Int      @default(0)
+  minAgeMonths Int      @default(0)
+  minAgeDays   Int      @default(0)
+  maxAgeYears  Int      @default(0)
+  maxAgeMonths Int      @default(0)
+  maxAgeDays   Int      @default(0)
+  status       String   @default("Active")
+  createdAt    DateTime @default(now())
+}
+
+model PhysicalExaminationOption {
+  id        String   @id @default(uuid())
+  option    String
+  state     String
+  findings  String
+  createdAt DateTime @default(now())
+}
+
+model Supplier {
+  id        String   @id @default(uuid())
+  name      String
+  tinNumber String
+  phone1    String
+  phone2    String?
+  phone3    String?
+  email     String?
+  address   String?
+  status    String   @default("Active")
+  createdAt DateTime @default(now())
+}
+
+model Ward {
+  id        String    @id @default(uuid())
+  name      String
+  storeName String?
+  remark    String?
+  status    String    @default("Active")
+  createdAt DateTime  @default(now())
+  bedrooms  Bedroom[]
+}
+
+model Bedroom {
+  id           String   @id @default(uuid())
+  wardId       String
+  roomNumber   String
+  name         String
+  bedroomLevel String
+  status       String   @default("Active")
+  createdAt    DateTime @default(now())
+  ward         Ward     @relation(fields: [wardId], references: [id])
+  beds         Bed[]
+}
+
+model Bed {
+  id         String   @id @default(uuid())
+  bedroomId  String
+  serialId   String
+  status     String   @default("Available")
+  activeness String   @default("Active")
+  createdAt  DateTime @default(now())
+  bedroom    Bedroom  @relation(fields: [bedroomId], references: [id])
+}
+
+model MarkupPrice {
+  id         String   @id @default(uuid())
+  name       String
+  percentage Float
+  createdAt  DateTime @default(now())
+}
+
+model DepositOption {
+  id        String   @id @default(uuid())
+  name      String
+  amount    Float
+  createdAt DateTime @default(now())
+}
+
+model Event {
+  id          String   @id @default(uuid())
+  name        String
+  date        DateTime
+  description String?
+  createdAt   DateTime @default(now())
+}
+
+model ChiefComplaint {
+  id        String   @id @default(uuid())
+  name      String
+  createdAt DateTime @default(now())
+}
+
+model RiskFactor {
+  id        String   @id @default(uuid())
+  name      String
+  createdAt DateTime @default(now())
+}
+
+model PlaneOfCare {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
+}
+
+model ServiceTemplateManager {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
+}
+
+model PriceManagement {
+  id           String   @id @default(uuid())
+  name         String
+  priceType    String
+  feeType      String?
+  minimumPrice Float
+  value        Float
+  createdAt    DateTime @default(now())
+}
+
+model OutsourcingCompany {
+  id        String   @id @default(uuid())
+  name      String
+  telephone String
+  address   String
+  status    String   @default("Active")
+  createdAt DateTime @default(now())
+}
+
+model SurgeryAppointment {
+  id               String   @id @default(uuid())
+  patientId        String
+  surgeryRoomId    String?
+  surgeryDate      DateTime
+  surgeonId        String?
+  plannedProcedure String
+  diagnosis        String?
+  status           String   @default("Scheduled")
+  createdAt        DateTime @default(now())
+}
+
+model OutsideOrder {
+  id          String    @id @default(uuid())
+  patientId   String
+  fileId      String?
+  fileUrl     String?
+  telephone   String
+  dateOfBirth DateTime?
+  gender      String
+  orderType   String
+  createdAt   DateTime  @default(now())
+}
+
+model MealService {
+  id          String    @id @default(uuid())
+  patientId   String
+  mealId      String
+  quantity    Int
+  orderedById String
+  orderedAt   DateTime  @default(now())
+  deliveredAt DateTime?
+  status      String    @default("Ordered")
+}
+
+model AmbulanceService {
+  id          String   @id @default(uuid())
+  patientId   String?
+  doctorId    String?
+  gender      String?
+  telephone   String?
+  distance    Float
+  address     String?
+  orderedById String
+  orderedAt   DateTime @default(now())
+  status      String   @default("Requested")
+}
+
+model Group {
+  id          String          @id @default(uuid())
+  name        String
+  createdAt   DateTime        @default(now())
+  members     UserGroup[]
+  permissions AccessControl[]
+}
+
+model UserGroup {
+  userId  String
+  groupId String
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  group   Group  @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@id([userId, groupId])
+}
+
+model AccessControl {
+  id        String  @id @default(uuid())
+  groupId   String
+  uri       String
+  canCreate Boolean @default(false)
+  canRead   Boolean @default(false)
+  canUpdate Boolean @default(false)
+  canDelete Boolean @default(false)
+  group     Group   @relation(fields: [groupId], references: [id], onDelete: Cascade)
+}
+
+// ============ FINANCIAL MODULE ============
+
+enum VatStatus {
+  NO_VAT
+  VAT
+}
+
+enum PaymentSeason {
+  NORMAL
+  EMERGENCY
+  INPATIENT
+  OUTPATIENT
+}
+
+model Fee {
+  id            String        @id @default(uuid())
+  name          String
+  price         Decimal       @db.Decimal(12, 2)
+  feeType       String
+  paymentSeason PaymentSeason @default(NORMAL)
+  vatStatus     VatStatus     @default(NO_VAT)
+  patientType   String        @default("All")
+  serviceType   String?
+  itemCode      String?
+  isActive      Boolean       @default(true)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  deletedAt     DateTime?
+
+  correlatedFees CorrelatedFee[]
+  payments       PaymentLine[]
+
+  @@index([name])
+  @@index([feeType])
+  @@map("fees")
+}
+
+model PaymentLine {
+  id                String    @id @default(uuid())
+  pid               String // patient id / MRN
+  patientName       String
+  phone             String?
+  feeId             String?
+  fee               Fee?      @relation(fields: [feeId], references: [id])
+  quantity          Int       @default(1)
+  price             Decimal   @db.Decimal(12, 2)
+  additionalPayment Decimal   @default(0) @db.Decimal(12, 2)
+  discountPayment   Decimal   @default(0) @db.Decimal(12, 2)
+  netPrice          Decimal   @db.Decimal(12, 2)
+  status            String    @default("Not Paid") // Not Paid | Paid
+  provider          String?
+  orderedDate       DateTime  @default(now())
+  paidDate          DateTime?
+  cashierId         String?
+  crv               String?
+  tinNumber         String?
+  paymentType       String? // cash | card | insurance | deposit
+  remark            String?
+
+  @@index([pid])
+  @@index([status])
+  @@map("payment_lines")
+}
+
+model PosMachineUser {
+  id           String    @id @default(uuid())
+  userId       String
+  posMachineId String
+  startDate    DateTime
+  endDate      DateTime?
+  status       String    @default("Active")
+  createdAt    DateTime  @default(now())
+
+  @@index([userId, status])
+  @@map("pos_machine_users")
+}
+
+model CorrelatedFee {
+  id         String   @id @default(uuid())
+  feeType    String
+  subFeeType String?
+  target     String?
+  feeId      String
+  fee        Fee      @relation(fields: [feeId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@index([feeType, subFeeType])
+  @@map("correlated_fees")
+}
+
+model TimeBasedPricing {
+  id             String   @id @default(uuid())
+  title          String
+  adjustmentType String // e.g. PERCENT_INCREASE, FIXED, PERCENT_DECREASE
+  startTime      DateTime
+  endTime        DateTime
+  priceColumn    String // e.g. price, priceInpatient
+  description    String?
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+
+  @@index([startTime, endTime])
+  @@map("time_based_pricing")
+}
+
+model Deposit {
+  id             String    @id @default(uuid())
+  pid            String
+  patientName    String?
+  telephone      String?
+  currentAmount  Decimal   @db.Decimal(12, 2)
+  startDate      DateTime  @default(now())
+  endDate        DateTime?
+  remark         String?
+  share          String    @default("Self") // Self | Family | ...
+  overrideStatus String    @default("Forbidden")
+  paymentType    String?
+  crv            String?
+  tinNumber      String?
+  creditType     String?
+  createdById    String?
+  createdAt      DateTime  @default(now())
+
+  @@index([pid])
+  @@index([startDate])
+  @@map("deposits")
+}
+
+model DepositSetting {
+  id            String   @id @default(uuid())
+  settingName   String   @unique
+  minBlockLimit Decimal? @db.Decimal(12, 2)
+  warningLimit  Decimal? @db.Decimal(12, 2)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@map("deposit_settings")
+}
+
+model MedicalCheckupPackage {
+  id        String   @id @default(uuid())
+  name      String
+  price     Decimal  @db.Decimal(12, 2)
+  status    String   @default("Active")
+  createdAt DateTime @default(now())
+
+  @@map("medical_checkup_packages")
+}
+
+model CreditPackage {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
+
+  @@map("credit_packages")
+}
+
+enum DiscountRequestStatus {
+  SENT
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+model DiscountRequest {
+  id               String                @id @default(uuid())
+  patientName      String
+  mrn              String
+  requestDate      DateTime              @default(now())
+  respondDate      DateTime?
+  responder        String?
+  feeName          String
+  feeAmount        Decimal               @db.Decimal(12, 2)
+  requestedAmount  Decimal               @db.Decimal(12, 2)
+  discountedAmount Decimal?              @db.Decimal(12, 2)
+  status           DiscountRequestStatus @default(SENT)
+  remark           String?
+  requestedById    String?
+
+  @@index([status, requestDate])
+  @@index([mrn])
+  @@map("discount_requests")
 }

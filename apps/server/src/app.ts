@@ -8,10 +8,11 @@ import swaggerUi from "swagger-ui-express";
 import { isOriginAllowed } from "./config/cors.js";
 import { errorHandler } from "./middlewares/error.middleware.js";
 import { logger } from "./utils/logger.js";
+import settingsRoutes from "./routes/settings.routes.js";
 import { dbQueryCounter } from "./config/queryCounter.js";
 import authRoutes from "./routes/auth.routes.js";
 import departmentRoutes from "./routes/department.routes.js";
-import settingsRoutes from "./routes/settings.routes.js";
+import requestRoutes from "./routes/request.routes.js";
 import holidayRoutes from "./routes/holiday.routes.js";
 import patientRoutes from "./routes/patient.routes.js";
 import doctorRoutes from "./routes/doctor.routes.js";
@@ -25,6 +26,7 @@ import labRoutes from "./routes/lab.routes.js";
 import pharmacyRoutes from "./routes/pharmacy.routes.js";
 import recordRoutes from "./routes/record.routes.js";
 import aiRoutes from "./routes/ai.routes.js";
+import userRoutes from "./routes/user.routes.js";
 import billingRoutes, { discountRouter, insuranceRouter } from "./routes/billing.routes.js";
 import paymentRoutes from "./routes/payment.routes.js";
 import dashboardRoutes from "./routes/dashboard.routes.js";
@@ -32,6 +34,7 @@ import analyticsRoutes from "./routes/analytics.routes.js";
 import searchRoutes from "./routes/search.routes.js";
 import { adminComplianceRouter, meComplianceRouter } from "./routes/compliance.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
+
 import * as paymentController from "./controllers/payment.controller.js";
 
 const app = express();
@@ -156,6 +159,7 @@ app.use("/api/appointments", appointmentRoutes);
 app.use("/api/queue", queueRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/chat", chatRoutes);
+app.use("/api/requests", requestRoutes);
 // Clinical routes mount at /api so they can own several top-level nouns
 // (/api/patients/:id/history, /api/prescriptions, /api/dependents).
 app.use("/api", clinicalRoutes);
@@ -163,6 +167,7 @@ app.use("/api/lab", labRoutes);
 app.use("/api/pharmacy", pharmacyRoutes);
 app.use("/api/records", recordRoutes);
 app.use("/api/ai", aiRoutes);
+app.use("/api/users", userRoutes);
 app.use("/api/bills", billingRoutes);
 app.use("/api/discounts", discountRouter);
 app.use("/api/insurance", insuranceRouter);
@@ -172,6 +177,7 @@ app.use("/api/analytics", analyticsRoutes);
 app.use("/api/search", searchRoutes);
 app.use("/api/admin", adminComplianceRouter);
 app.use("/api/me", meComplianceRouter);
+app.use("/api/settings", settingsRoutes);
 
 // ─── Error handler (must be last) ──────────────────────────────────
 app.use(errorHandler);
