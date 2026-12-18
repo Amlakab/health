@@ -1798,3 +1798,66 @@ model DiscountRequest {
   @@index([mrn])
   @@map("discount_requests")
 }
+
+model Ward {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  createdAt DateTime @default(now())
+  bedrooms  Bedroom[]
+  admissions Admission[]
+}
+
+model Bedroom {
+  id       String @id @default(cuid())
+  name     String
+  level    String?
+  wardId   String
+  ward     Ward   @relation(fields: [wardId], references: [id])
+  beds     Bed[]
+}
+
+enum BedStatus {
+  FREE
+  TAKEN
+  MAINTENANCE
+  INACTIVE
+}
+
+model Bed {
+  id        String    @id @default(cuid())
+  bedNumber String
+  bedroomId String
+  bedroom   Bedroom   @relation(fields: [bedroomId], references: [id])
+  status    BedStatus @default(FREE)
+  admissions Admission[]
+}
+
+enum AdmissionStatus {
+  ADMITTED
+  DISCHARGE_ORDERED
+  DISCHARGED
+}
+
+model Admission {
+  id                String          @id @default(cuid())
+  patientId         String
+  patient           Patient         @relation(fields: [patientId], references: [id])
+  admittingPhysicianId String
+  admittingPhysician   User         @relation("AdmittingPhysician", fields: [admittingPhysicianId], references: [id])
+  wardId            String
+  ward              Ward            @relation(fields: [wardId], references: [id])
+  bedId             String
+  bed               Bed             @relation(fields: [bedId], references: [id])
+  diagnosis         String?
+  reason            String?
+  urgency           String?
+  patientCondition  String?
+  admissionType     String?
+  expectedDischarge DateTime?
+  admissionDate     DateTime        @default(now())
+  dischargeDate     DateTime?
+  dischargeOrderedAt DateTime?
+  dischargeReason   String?
+  status            AdmissionStatus @default(ADMITTED)
+  createdAt         DateTime        @default(now())
+}

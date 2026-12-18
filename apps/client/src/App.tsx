@@ -47,6 +47,7 @@ import OtherServices from "./pages/OtherServices";
 import AllergySettings from "./pages/AllergySettings";
 import MeasuringUnits from "./pages/MeasuringUnits";
 import Wards from "./pages/Wards";
+
 import MarkupPrices from "./pages/MarkupPrices";
 import DepositOptions from "./pages/DepositOptions";
 import Events from "./pages/Events";
@@ -58,6 +59,24 @@ import ServiceTemplates from "./pages/ServiceTemplates";
 import WardDetails from "./pages/WardDetails";
 import Banks from "./pages/Banks";
 import PosMachines from "./pages/PosMachines";
+import Payment from "./pages/Payment";
+import PosUsers from "./pages/PosUsers";
+import CorrelatedFee from "./pages/CorrelatedFee";
+import TimeBasedPricing from "./pages/TimeBasedPricing";
+import Deposit from "./pages/Deposit";
+import DepositSetting from "./pages/DepositSetting";
+import MedicalCheckupPackage from "./pages/MedicalCheckupPackage";
+import CreditPackage from "./pages/CreditPackage";
+import DiscountRequest from "./pages/DiscountRequest";
+import ItemReturnApproval from "./pages/ItemReturnApproval";
+import DialysisService from "./pages/DialysisService";
+import CostOfItems from "./pages/CostOfItems";
+import Fees from "./pages/Fees";
+import BedAssignment from "./pages/BedAssignment";
+import Discharge from "./pages/Discharge";
+import AdmissionForm from "./pages/AdmissionForm";
+import BedStatus from "./pages/BedStatus";
+import ConsumablesUsageReport from "./pages/ConsumablesUsageReport";
 import GroupDetails from "./pages/GroupDetails";
 import EditPatient from "./pages/EditPatient";
 import OPDObservation from "./pages/OPDObservation";
@@ -482,6 +501,7 @@ function RoutesWithKey() {
 <Route path="/settings/available-tests" element={<AvailableTests />} />
 <Route path="/settings/vaccinations" element={<Vaccines />} />
 <Route path="/settings/physical-exam" element={<PhysicalExamOptions />} />
+
 <Route path="/settings/supplier" element={<Suppliers />} />
 <Route path="/settings/ward" element={<Wards />} />
 <Route path="/settings/markup-price" element={<MarkupPrices />} />
@@ -495,6 +515,28 @@ function RoutesWithKey() {
 <Route path="/request-mgt/outside-order" element={<OutsideOrders />} />
 <Route path="/request-mgt/meal-service" element={<MealService />} />
 <Route path="/groups/:id" element={<GroupDetails />} />
+<Route path="/financial">
+  <Route path="payment" element={<Payment />} />
+  <Route path="fees" element={<Fees />} />
+  <Route path="pos-users" element={<PosUsers />} />
+  <Route path="correlated-fee" element={<CorrelatedFee />} />
+  <Route path="time-based-pricing" element={<TimeBasedPricing />} />
+  <Route path="deposit" element={<Deposit />} />
+  <Route path="deposit-setting" element={<DepositSetting />} />
+  <Route path="medical-checkup-package" element={<MedicalCheckupPackage />} />
+  <Route path="credit-package" element={<CreditPackage />} />
+  <Route path="discount-request" element={<DiscountRequest />} />
+  <Route path="item-return-approval" element={<ItemReturnApproval />} />
+  <Route path="dialysis-service" element={<DialysisService />} />
+  <Route path="cost-of-items" element={<CostOfItems />} />
+  <Route path="consumables-usage-report" element={<ConsumablesUsageReport />} />
+</Route>
+<Route path="/bed-management">
+  <Route path="assignment" element={<BedAssignment />} />
+  <Route path="discharge" element={<Discharge />} />
+  <Route path="admission" element={<AdmissionForm />} />
+  <Route path="status" element={<BedStatus />} />
+</Route>
 <Route path="/request-mgt/ambulance-service" element={<AmbulanceService />} />
 <Route path="/settings/service-template" element={<ServiceTemplates />} />
 <Route path="/settings/wards/:id" element={<WardDetails />} />

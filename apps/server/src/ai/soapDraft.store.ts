@@ -1,15 +1,5 @@
 import { getCached, setCached, redis } from "../config/redis.js";
 
-/**
- * Where generated SOAP drafts live between "draft with AI" and "save".
- *
- * The draft must persist *nothing* to the clinical record until the doctor edits
- * and submits it — but the "unedited draft cannot be submitted" rule (Phase 5.4)
- * needs the server to know what the draft was. Redis is the compromise: an
- * ephemeral cache keyed by appointment, TTL a day, gone on restart. When Redis is
- * unavailable the draft simply isn't enforceable, which degrades the guardrail
- * without breaking the feature.
- */
 
 export interface SoapDraft {
   subjective: string;

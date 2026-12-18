@@ -25,6 +25,7 @@ import clinicalRoutes from "./routes/clinical.routes.js";
 import labRoutes from "./routes/lab.routes.js";
 import pharmacyRoutes from "./routes/pharmacy.routes.js";
 import recordRoutes from "./routes/record.routes.js";
+import financialRoutes from "./routes/financial.routes.js";
 import aiRoutes from "./routes/ai.routes.js";
 import userRoutes from "./routes/user.routes.js";
 import billingRoutes, { discountRouter, insuranceRouter } from "./routes/billing.routes.js";
@@ -32,6 +33,7 @@ import paymentRoutes from "./routes/payment.routes.js";
 import dashboardRoutes from "./routes/dashboard.routes.js";
 import analyticsRoutes from "./routes/analytics.routes.js";
 import searchRoutes from "./routes/search.routes.js";
+import bedRoutes from "./routes/bed.routes.js";
 import { adminComplianceRouter, meComplianceRouter } from "./routes/compliance.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
 
@@ -177,7 +179,9 @@ app.use("/api/analytics", analyticsRoutes);
 app.use("/api/search", searchRoutes);
 app.use("/api/admin", adminComplianceRouter);
 app.use("/api/me", meComplianceRouter);
+app.use("/api/bed-management", bedRoutes);
 app.use("/api/settings", settingsRoutes);
+app.use("/api/financial", financialRoutes);
 
 // ─── Error handler (must be last) ──────────────────────────────────
 app.use(errorHandler);

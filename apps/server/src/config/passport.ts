@@ -3,16 +3,6 @@ import { Strategy as GoogleStrategy } from "passport-google-oauth20";
 import { env } from "./env.js";
 import type { GoogleProfileInput } from "../services/oauth.service.js";
 
-/**
- * Google OAuth2 strategy (Phase 6.6).
- *
- * The strategy only *shapes* the profile — every authorisation decision (staff
- * rejection, linking, account creation) lives in `oauth.service`, so it is
- * covered by service tests rather than buried in middleware.
- *
- * Sessions are disabled: this app is JWT-based, and the callback exchanges the
- * Google identity for our own token pair immediately.
- */
 
 export const isGoogleOAuthConfigured = Boolean(
   env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET && env.GOOGLE_CALLBACK_URL,

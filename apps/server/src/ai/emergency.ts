@@ -1,22 +1,4 @@
-/**
- * Emergency detection — deterministic on purpose.
- *
- * A model that occasionally misses "chest pain" is not an acceptable triage layer
- * (ai-rag.md §6). This runs **before** any model call and short-circuits to an
- * emergency-services message. It never invents a diagnosis — it flags red-flag
- * phrasing and directs the user to emergency care.
- *
- * Coverage is deliberately broad: a false positive costs one unnecessary "call
- * emergency services" message, a false negative can cost a life. The earlier,
- * narrower list caught 1 of 10 common phrasings — "I think I am having a heart
- * attack" was routed to a cardiology booking and "I took an overdose" to "describe
- * your symptoms in more detail". Every phrasing in emergency.test.ts is a case a
- * real patient types.
- *
- * Patterns match against normalised text: lower-cased, curly quotes straightened,
- * whitespace collapsed. Common Roman-Urdu and Urdu phrasings are included because
- * the patient app ships an Urdu locale.
- */
+
 
 const EMERGENCY_PATTERNS: Array<{ pattern: RegExp; advice: string }> = [
   {

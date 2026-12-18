@@ -12,11 +12,6 @@ const envSchema = z.object({
   DATABASE_URL: z.string().url(),
   DIRECT_URL: z.string().url(),
   REDIS_URL: z.string().url().optional(),
-  // Kill switch for Redis — see the header of `config/redis.ts` for exactly what
-  // degrades. Set `REDIS_ENABLED=false` when the Upstash free tier has burned
-  // through its monthly command quota: past that every command is rejected, so
-  // continuing to issue them only adds a failing round trip to each request.
-  // Accepts "false"/"0" as off; anything else (including unset) is on.
   REDIS_ENABLED: z
     .enum(["true", "false", "1", "0"])
     .default("true")

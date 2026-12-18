@@ -1,47 +1,188 @@
 import { Router } from "express";
-import * as financialController from "../controllers/financial.controller";
+import { authenticate } from "../middlewares/auth.middleware.js";
+import { requireRole } from "../middlewares/rbac.middleware.js";
+import * as financialController from "../controllers/financial.controller.js";
 
 const router = Router();
 
-router.get("/fees", financialController.listFees);
-router.post("/fees", financialController.createFee);
-router.get("/fees/:id", financialController.getFee);
-router.put("/fees/:id", financialController.updateFee);
-router.delete("/fees/:id", financialController.deleteFee);
+/* ================= FEES ================= */
 
-router.get("/payment", financialController.listPayments);
-router.get("/payment/:pid", financialController.getPatientPaymentDetail);
-router.post("/payment", financialController.createPaymentLine);
-router.post("/payment/:id/approve", financialController.approvePayment);
+router.get("/fees", authenticate, financialController.listFees);
+router.post(
+  "/fees",
+  authenticate,
+  requireRole("ADMIN", "FINANCE"),
+  financialController.createFee
+);
+router.get("/fees/:id", authenticate, financialController.getFee);
+router.put(
+  "/fees/:id",
+  authenticate,
+  requireRole("ADMIN", "FINANCE"),
+  financialController.updateFee
+);
+router.delete(
+  "/fees/:id",
+  authenticate,
+  requireRole("ADMIN"),
+  financialController.deleteFee
+);
 
-router.get("/pos-users", financialController.listPosUsers);
-router.post("/pos-users", financialController.createPosUser);
-router.put("/pos-users/:id", financialController.updatePosUser);
+/* ================= PAYMENT ================= */
 
-router.get("/correlated-fee", financialController.listCorrelatedFees);
-router.post("/correlated-fee", financialController.createCorrelatedFee);
+router.get("/payment", authenticate, financialController.listPayments);
+router.get(
+  "/payment/:pid",
+  authenticate,
+  financialController.getPatientPaymentDetail
+);
+router.post(
+  "/payment",
+  authenticate,
+  requireRole("ADMIN", "FINANCE", "CASHIER"),
+  financialController.createPaymentLine
+);
+router.post(
+  "/payment/:id/approve",
+  authenticate,
+  requireRole("ADMIN", "FINANCE"),
+  financialController.approvePayment
+);
 
-router.get("/time-based-pricing", financialController.listTimeBasedPricing);
-router.post("/time-based-pricing", financialController.createTimeBasedPricing);
-router.put("/time-based-pricing/:id", financialController.updateTimeBasedPricing);
+/* ================= POS USERS ================= */
 
-router.get("/deposit", financialController.listDeposits);
-router.post("/deposit", financialController.createDeposit);
-router.get("/deposit/:pid/history", financialController.getDepositHistory);
-router.get("/deposit/:pid/detail", financialController.getPatientDepositDetail);
+router.get("/pos-users", authenticate, financialController.listPosUsers);
+router.post(
+  "/pos-users",
+  authenticate,
+  requireRole("ADMIN"),
+  financialController.createPosUser
+);
+router.put(
+  "/pos-users/:id",
+  authenticate,
+  requireRole("ADMIN"),
+  financialController.updatePosUser
+);
 
-router.get("/deposit-setting", financialController.listDepositSettings);
-router.post("/deposit-setting", financialController.createDepositSetting);
-router.put("/deposit-setting/:id", financialController.updateDepositSetting);
+/* ================= CORRELATED FEE ================= */
 
-router.get("/medical-checkup-package", financialController.listMedicalCheckupPackages);
-router.post("/medical-checkup-package", financialController.createMedicalCheckupPackage);
+router.get(
+  "/correlated-fee",
+  authenticate,
+  financialController.listCorrelatedFees
+);
+router.post(
+  "/correlated-fee",
+  authenticate,
+  requireRole("ADMIN", "FINANCE"),
+  financialController.createCorrelatedFee
+);
 
-router.get("/credit-package", financialController.listCreditPackages);
-router.post("/credit-package", financialController.createCreditPackage);
+/* ================= TIME BASED PRICING ================= */
 
-router.get("/discount-request", financialController.listDiscountRequests);
-router.post("/discount-request", financialController.createDiscountRequest);
-router.post("/discount-request/:id/respond", financialController.respondDiscountRequest);
+router.get(
+  "/time-based-pricing",
+  authenticate,
+  financialController.listTimeBasedPricing
+);
+router.post(
+  "/time-based-pricing",
+  authenticate,
+  requireRole("ADMIN", "FINANCE"),
+  financialController.createTimeBasedPricing
+);
+router.put(
+  "/time-based-pricing/:id",
+  authenticate,
+  requireRole("ADMIN", "FINANCE"),
+  financialController.updateTimeBasedPricing
+);
+
+/* ================= DEPOSIT ================= */
+
+router.get("/deposit", authenticate, financialController.listDeposits);
+router.post(
+  "/deposit",
+  authenticate,
+  requireRole("ADMIN", "FINANCE", "CASHIER"),
+  financialController.createDeposit
+);
+router.get(
+  "/deposit/:pid/history",
+  authenticate,
+  financialController.getDepositHistory
+);
+router.get(
+  "/deposit/:pid/detail",
+  authenticate,
+  financialController.getPatientDepositDetail
+);
+
+/* ================= DEPOSIT SETTING ================= */
+
+router.get(
+  "/deposit-setting",
+  authenticate,
+  financialController.listDepositSettings
+);
+router.post(
+  "/deposit-setting",
+  authenticate,
+  requireRole("ADMIN"),
+  financialController.createDepositSetting
+);
+router.put(
+  "/deposit-setting/:id",
+  authenticate,
+  requireRole("ADMIN"),
+  financialController.updateDepositSetting
+);
+
+/* ================= PACKAGES ================= */
+
+router.get(
+  "/medical-checkup-package",
+  authenticate,
+  financialController.listMedicalCheckupPackages
+);
+router.post(
+  "/medical-checkup-package",
+  authenticate,
+  requireRole("ADMIN", "FINANCE"),
+  financialController.createMedicalCheckupPackage
+);
+
+router.get(
+  "/credit-package",
+  authenticate,
+  financialController.listCreditPackages
+);
+router.post(
+  "/credit-package",
+  authenticate,
+  requireRole("ADMIN", "FINANCE"),
+  financialController.createCreditPackage
+);
+
+/* ================= DISCOUNT REQUEST ================= */
+
+router.get(
+  "/discount-request",
+  authenticate,
+  financialController.listDiscountRequests
+);
+router.post(
+  "/discount-request",
+  authenticate,
+  requireRole("ADMIN", "FINANCE", "CASHIER"),
+  financialController.createDiscountRequest
+);
+router.post(
+  "/discount-request/:id/respond",
+  authenticate,
+  requireRole("ADMIN", "FINANCE"),
+  financialController.respondDiscountRequest
+);
 
 export default router;

@@ -1,6 +1,6 @@
-import { Request, Response, NextFunction } from "express";
-import * as financialService from "../services/financial.service";
-import { sendSuccess, sendPaginated } from "../utils/apiResponse";
+import type { Request, Response, NextFunction } from "express";
+import * as financialService from "../services/financial.service.js";
+import { sendSuccess, sendPaginated } from "../utils/apiResponse.js";
 
 /* ================= FEES ================= */
 
@@ -69,7 +69,11 @@ export async function listPayments(req: Request, res: Response, next: NextFuncti
   }
 }
 
-export async function getPatientPaymentDetail(req: Request, res: Response, next: NextFunction) {
+export async function getPatientPaymentDetail(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
   try {
     const detail = await financialService.getPatientPaymentDetail(
       req.params.pid as string,
@@ -85,10 +89,15 @@ export async function getPatientPaymentDetail(req: Request, res: Response, next:
   }
 }
 
-export async function createPaymentLine(req: Request, res: Response, next: NextFunction) {
+export async function createPaymentLine(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
   try {
     const line = await financialService.createPaymentLine({
       ...req.body,
+      // If your JWT payload uses `id` instead of `userId`, change to req.user!.id
       cashierId: req.user!.userId,
     });
     sendSuccess(res, line, 201);
@@ -97,11 +106,15 @@ export async function createPaymentLine(req: Request, res: Response, next: NextF
   }
 }
 
-export async function approvePayment(req: Request, res: Response, next: NextFunction) {
+export async function approvePayment(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
   try {
     const line = await financialService.approvePayment(
       req.params.id as string,
-      req.user!.userId,
+      req.user!.userId, // change to req.user!.id if JWT has `id`
       req.body
     );
     sendSuccess(res, line);
@@ -132,7 +145,10 @@ export async function createPosUser(req: Request, res: Response, next: NextFunct
 
 export async function updatePosUser(req: Request, res: Response, next: NextFunction) {
   try {
-    const row = await financialService.updatePosUser(req.params.id as string, req.body);
+    const row = await financialService.updatePosUser(
+      req.params.id as string,
+      req.body
+    );
     sendSuccess(res, row);
   } catch (err) {
     next(err);
@@ -141,7 +157,11 @@ export async function updatePosUser(req: Request, res: Response, next: NextFunct
 
 /* ================= CORRELATED FEE ================= */
 
-export async function listCorrelatedFees(req: Request, res: Response, next: NextFunction) {
+export async function listCorrelatedFees(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
   try {
     const rows = await financialService.getCorrelatedFees({
       feeType: req.query.feeType as string,
@@ -153,7 +173,11 @@ export async function listCorrelatedFees(req: Request, res: Response, next: Next
   }
 }
 
-export async function createCorrelatedFee(req: Request, res: Response, next: NextFunction) {
+export async function createCorrelatedFee(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
   try {
     const row = await financialService.createCorrelatedFee(req.body);
     sendSuccess(res, row, 201);
@@ -164,7 +188,11 @@ export async function createCorrelatedFee(req: Request, res: Response, next: Nex
 
 /* ================= TIME BASED PRICING ================= */
 
-export async function listTimeBasedPricing(req: Request, res: Response, next: NextFunction) {
+export async function listTimeBasedPricing(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
   try {
     const rows = await financialService.getTimeBasedPricing();
     sendSuccess(res, rows);
@@ -173,7 +201,11 @@ export async function listTimeBasedPricing(req: Request, res: Response, next: Ne
   }
 }
 
-export async function createTimeBasedPricing(req: Request, res: Response, next: NextFunction) {
+export async function createTimeBasedPricing(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
   try {
     const row = await financialService.createTimeBasedPricing(req.body);
     sendSuccess(res, row, 201);
@@ -182,9 +214,16 @@ export async function createTimeBasedPricing(req: Request, res: Response, next: 
   }
 }
 
-export async function updateTimeBasedPricing(req: Request, res: Response, next: NextFunction) {
+export async function updateTimeBasedPricing(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
   try {
-    const row = await financialService.updateTimeBasedPricing(req.params.id as string, req.body);
+    const row = await financialService.updateTimeBasedPricing(
+      req.params.id as string,
+      req.body
+    );
     sendSuccess(res, row);
   } catch (err) {
     next(err);
@@ -209,7 +248,7 @@ export async function createDeposit(req: Request, res: Response, next: NextFunct
   try {
     const row = await financialService.createDeposit({
       ...req.body,
-      createdById: req.user!.userId,
+      createdById: req.user!.userId, // change to req.user!.id if JWT has `id`
     });
     sendSuccess(res, row, 201);
   } catch (err) {
@@ -217,7 +256,11 @@ export async function createDeposit(req: Request, res: Response, next: NextFunct
   }
 }
 
-export async function getDepositHistory(req: Request, res: Response, next: NextFunction) {
+export async function getDepositHistory(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
   try {
     const rows = await financialService.getDepositHistory(
       req.params.pid as string,
@@ -232,7 +275,11 @@ export async function getDepositHistory(req: Request, res: Response, next: NextF
   }
 }
 
-export async function getPatientDepositDetail(req: Request, res: Response, next: NextFunction) {
+export async function getPatientDepositDetail(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
   try {
     const detail = await financialService.getPatientDepositDetail(
       req.params.pid as string,
@@ -250,7 +297,11 @@ export async function getPatientDepositDetail(req: Request, res: Response, next:
 
 /* ================= DEPOSIT SETTING ================= */
 
-export async function listDepositSettings(req: Request, res: Response, next: NextFunction) {
+export async function listDepositSettings(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
   try {
     const rows = await financialService.getDepositSettings();
     sendSuccess(res, rows);
@@ -259,7 +310,11 @@ export async function listDepositSettings(req: Request, res: Response, next: Nex
   }
 }
 
-export async function createDepositSetting(req: Request, res: Response, next: NextFunction) {
+export async function createDepositSetting(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
   try {
     const row = await financialService.createDepositSetting(req.body);
     sendSuccess(res, row, 201);
@@ -268,9 +323,16 @@ export async function createDepositSetting(req: Request, res: Response, next: Ne
   }
 }
 
-export async function updateDepositSetting(req: Request, res: Response, next: NextFunction) {
+export async function updateDepositSetting(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
   try {
-    const row = await financialService.updateDepositSetting(req.params.id as string, req.body);
+    const row = await financialService.updateDepositSetting(
+      req.params.id as string,
+      req.body
+    );
     sendSuccess(res, row);
   } catch (err) {
     next(err);
@@ -279,7 +341,11 @@ export async function updateDepositSetting(req: Request, res: Response, next: Ne
 
 /* ================= PACKAGES ================= */
 
-export async function listMedicalCheckupPackages(req: Request, res: Response, next: NextFunction) {
+export async function listMedicalCheckupPackages(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
   try {
     const rows = await financialService.getMedicalCheckupPackages();
     sendSuccess(res, rows);
@@ -288,7 +354,11 @@ export async function listMedicalCheckupPackages(req: Request, res: Response, ne
   }
 }
 
-export async function createMedicalCheckupPackage(req: Request, res: Response, next: NextFunction) {
+export async function createMedicalCheckupPackage(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
   try {
     const row = await financialService.createMedicalCheckupPackage(req.body);
     sendSuccess(res, row, 201);
@@ -297,7 +367,11 @@ export async function createMedicalCheckupPackage(req: Request, res: Response, n
   }
 }
 
-export async function listCreditPackages(req: Request, res: Response, next: NextFunction) {
+export async function listCreditPackages(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
   try {
     const rows = await financialService.getCreditPackages();
     sendSuccess(res, rows);
@@ -306,7 +380,11 @@ export async function listCreditPackages(req: Request, res: Response, next: Next
   }
 }
 
-export async function createCreditPackage(req: Request, res: Response, next: NextFunction) {
+export async function createCreditPackage(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
   try {
     const row = await financialService.createCreditPackage(req.body);
     sendSuccess(res, row, 201);
@@ -317,7 +395,11 @@ export async function createCreditPackage(req: Request, res: Response, next: Nex
 
 /* ================= DISCOUNT REQUEST ================= */
 
-export async function listDiscountRequests(req: Request, res: Response, next: NextFunction) {
+export async function listDiscountRequests(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
   try {
     const rows = await financialService.getDiscountRequests({
       status: req.query.status as string,
@@ -330,11 +412,15 @@ export async function listDiscountRequests(req: Request, res: Response, next: Ne
   }
 }
 
-export async function createDiscountRequest(req: Request, res: Response, next: NextFunction) {
+export async function createDiscountRequest(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
   try {
     const row = await financialService.createDiscountRequest({
       ...req.body,
-      requestedById: req.user!.userId,
+      requestedById: req.user!.userId, // change to req.user!.id if JWT has `id`
     });
     sendSuccess(res, row, 201);
   } catch (err) {
@@ -342,11 +428,15 @@ export async function createDiscountRequest(req: Request, res: Response, next: N
   }
 }
 
-export async function respondDiscountRequest(req: Request, res: Response, next: NextFunction) {
+export async function respondDiscountRequest(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
   try {
     const row = await financialService.respondDiscountRequest(
       req.params.id as string,
-      req.user!.userId,
+      req.user!.userId, // change to req.user!.id if JWT has `id`
       req.body
     );
     sendSuccess(res, row);

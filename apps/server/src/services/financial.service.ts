@@ -1,6 +1,6 @@
-import { PrismaClient, Prisma } from "@prisma/client";
-
-const prisma = new PrismaClient();
+import { prisma } from "../config/db.js";
+import { AppError } from "../utils/AppError.js";
+import type { Prisma } from "@prisma/client";
 
 /* ================= FEES ================= */
 
@@ -17,7 +17,7 @@ export async function getFees(params: { search?: string; feeType?: string }) {
 
 export async function getFeeById(id: string) {
   const fee = await prisma.fee.findFirst({ where: { id, deletedAt: null } });
-  if (!fee) throw new Error("Fee not found");
+  if (!fee) throw new AppError("Fee not found", 404);
   return fee;
 }
 
@@ -32,7 +32,7 @@ export async function createFee(data: {
   itemCode?: string;
 }) {
   if (!data.name || data.price === undefined || !data.feeType) {
-    throw new Error("name, price and feeType are required");
+    throw new AppError("name, price and feeType are required", 400);
   }
 
   return prisma.fee.create({
@@ -211,7 +211,7 @@ export async function createPaymentLine(data: {
   tinNumber?: string;
 }) {
   if (!data.pid || !data.patientName || data.price === undefined) {
-    throw new Error("pid, patientName and price are required");
+    throw new AppError("pid, patientName and price are required", 400);
   }
 
   const quantity = data.quantity ?? 1;
@@ -272,7 +272,7 @@ export async function createPosUser(data: {
   endDate?: string;
 }) {
   if (!data.userId || !data.posMachineId) {
-    throw new Error("userId and posMachineId are required");
+    throw new AppError("userId and posMachineId are required", 400);
   }
 
   return prisma.posMachineUser.create({
@@ -323,7 +323,7 @@ export async function createCorrelatedFee(data: {
   feeId: string;
 }) {
   if (!data.feeType || !data.feeId) {
-    throw new Error("feeType and feeId are required");
+    throw new AppError("feeType and feeId are required", 400);
   }
 
   return prisma.correlatedFee.create({
@@ -353,7 +353,10 @@ export async function createTimeBasedPricing(data: {
   description?: string;
 }) {
   if (!data.title || !data.adjustmentType || !data.startTime || !data.endTime) {
-    throw new Error("title, adjustmentType, startTime and endTime are required");
+    throw new AppError(
+      "title, adjustmentType, startTime and endTime are required",
+      400
+    );
   }
 
   return prisma.timeBasedPricing.create({
@@ -399,6 +402,8 @@ export async function getDeposits(params: {
   approvalStatus?: string;
 }) {
   const where: Prisma.DepositWhereInput = {};
+  // NOTE: if Deposit has separate columns, set each separately.
+  // If it only has overrideStatus, use ONE (status ?? approvalStatus).
   if (params.status) where.overrideStatus = params.status;
   if (params.approvalStatus) where.overrideStatus = params.approvalStatus;
 
@@ -421,7 +426,7 @@ export async function createDeposit(data: {
   createdById?: string;
 }) {
   if (!data.pid || data.currentAmount === undefined) {
-    throw new Error("pid and currentAmount are required");
+    throw new AppError("pid and currentAmount are required", 400);
   }
 
   return prisma.deposit.create({
@@ -518,7 +523,7 @@ export async function createDepositSetting(data: {
   minBlockLimit?: number;
   warningLimit?: number;
 }) {
-  if (!data.settingName) throw new Error("settingName is required");
+  if (!data.settingName) throw new AppError("settingName is required", 400);
 
   return prisma.depositSetting.create({
     data: {
@@ -556,7 +561,7 @@ export async function createMedicalCheckupPackage(data: {
   price: number;
 }) {
   if (!data.name || data.price === undefined) {
-    throw new Error("name and price are required");
+    throw new AppError("name and price are required", 400);
   }
 
   return prisma.medicalCheckupPackage.create({
@@ -574,7 +579,7 @@ export async function createCreditPackage(data: {
   name: string;
   description?: string;
 }) {
-  if (!data.name) throw new Error("name is required");
+  if (!data.name) throw new AppError("name is required", 400);
 
   return prisma.creditPackage.create({
     data: { name: data.name, description: data.description },
@@ -619,8 +624,9 @@ export async function createDiscountRequest(data: {
     data.feeAmount === undefined ||
     data.requestedAmount === undefined
   ) {
-    throw new Error(
-      "patientName, mrn, feeName, feeAmount and requestedAmount are required"
+    throw new AppError(
+      "patientName, mrn, feeName, feeAmount and requestedAmount are required",
+      400
     );
   }
 
@@ -648,7 +654,7 @@ export async function respondDiscountRequest(
   }
 ) {
   if (!["APPROVED", "REJECTED", "CANCELLED"].includes(body.status)) {
-    throw new Error("status must be APPROVED, REJECTED or CANCELLED");
+    throw new AppError("status must be APPROVED, REJECTED or CANCELLED", 400);
   }
 
   return prisma.discountRequest.update({
