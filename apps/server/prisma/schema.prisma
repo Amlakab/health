@@ -111,6 +111,7 @@ enum ExceptionType {
 
 model User {
   id               String    @id @default(uuid())
+  fullName         String?
   email            String    @unique
   emailVerifiedAt  DateTime?
   phone            String?
@@ -148,6 +149,7 @@ model User {
   exportRequests         DataExportRequest[]
   deletionRequests       AccountDeletionRequest[]
   groups                 UserGroup[]
+  admissions             Admission[]              @relation("AdmittingPhysician")
 
   @@index([role, isActive])
   @@map("users")
@@ -229,8 +231,9 @@ model Department {
   headDoctorId String?
   isActive     Boolean @default(true)
 
-  doctors DoctorDepartment[]
-  blogs   KbArticle[]
+  doctors      DoctorDepartment[]
+  blogs        KbArticle[]
+  appointments Appointment[] // ← add this
 
   @@map("departments")
 }
@@ -314,6 +317,7 @@ model Patient {
   guardianOf        PatientRelationship[] @relation("Guardian")
   guardedBy         PatientRelationship[] @relation("Dependent")
   chatThreads       ChatThread[]          @relation("ChatThreadPatient")
+  admissions        Admission[]
 
   @@index([fullName])
   @@index([createdAt])
@@ -494,48 +498,38 @@ model AppointmentSlot {
 }
 
 model Appointment {
-  id                String            @id @default(uuid())
+  id                String            @id @default(cuid())
   appointmentNo     String            @unique
   patientId         String
   doctorId          String
-  slotId            String            @unique
+  slotId            String?           @unique // ← add @unique for 1-to-1 with AppointmentSlot
   departmentId      String?
-  status            AppointmentStatus @default(PENDING_PAYMENT)
-  source            AppointmentSource @default(ONLINE)
+  status            AppointmentStatus @default(CONFIRMED)
+  source            String?           @default("ONLINE")
   reasonNote        String?
-  qrToken           String            @unique
+  urgency           String?           @default("false")
+  qrToken           String?           @unique
+  createdById       String?
+  cancelledAt       DateTime?
+  cancelReason      String?
   checkedInAt       DateTime?
   consultStartAt    DateTime?
   consultEndAt      DateTime?
-  cancelledAt       DateTime?
-  cancelReason      String?
   rescheduledFromId String?
-  followUpOfId      String?
-  createdById       String?
   createdAt         DateTime          @default(now())
   deletedAt         DateTime?
 
-  patient         Patient           @relation(fields: [patientId], references: [id])
-  doctor          Doctor            @relation(fields: [doctorId], references: [id])
-  slot            AppointmentSlot   @relation(fields: [slotId], references: [id])
-  rescheduledFrom Appointment?      @relation("Reschedule", fields: [rescheduledFromId], references: [id])
-  reschedules     Appointment[]     @relation("Reschedule")
-  followUpOf      Appointment?      @relation("FollowUp", fields: [followUpOfId], references: [id])
-  followUps       Appointment[]     @relation("FollowUp")
-  note            ConsultationNote?
-  prescription    Prescription?
-  chatThread      ChatThread?
-  labOrders       LabOrder[]
-  bill            Bill?
-
-  @@index([patientId, status])
-  @@index([doctorId, status])
-  @@index([departmentId])
-  /// Self-references: "what followed from this" and the reschedule chain. Both
-  /// are walked when rendering an appointment history.
-  @@index([followUpOfId])
-  @@index([rescheduledFromId])
-  @@map("appointments")
+  patient          Patient           @relation(fields: [patientId], references: [id])
+  doctor           Doctor            @relation(fields: [doctorId], references: [id])
+  slot             AppointmentSlot?  @relation(fields: [slotId], references: [id])
+  department       Department?       @relation(fields: [departmentId], references: [id])
+  chatThread       ChatThread?
+  
+  // ← Add these opposite relation fields:
+  consultationNote ConsultationNote?
+  prescription     Prescription?
+  labOrders        LabOrder[]
+  bill             Bill?
 }
 
 model QueueToken {
@@ -907,21 +901,23 @@ model LabOrderItem {
 }
 
 model LabTest {
-  id         String  @id @default(uuid())
-  name       String
-  code       String? // 🔥 Added ? (Make optional)
-  category   String? // 🔥 Added ? (Make optional)
-  sampleType String? // 🔥 Added ? (Make optional)
+  id             String        @id @default(cuid())
+  name           String
+  code           String?       // keep nullable — matches existing data/TS
+  category       String?
+  sampleType     String?
+  abbr           String?
+  price          Float
+  order          Int           @default(0)
+  isActive       Boolean       @default(true)   // ← ADD THIS
+  referenceRange String?                        // ← ADD THIS
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  deletedAt      DateTime?
 
-  abbr  String?
-  price Float   @default(0)
-  order Int     @default(0)
-
-  createdAt     DateTime            @default(now())
-  updatedAt     DateTime            @updatedAt
-  deletedAt     DateTime?
-  labOrderItems LabOrderItem[]
-  templates     LabResultTemplate[]
+  // existing relations...
+  orderItems     LabOrderItem[]
+  resultTemplates LabResultTemplate[]
 }
 
 model Bill {
@@ -1439,38 +1435,6 @@ model Supplier {
   createdAt DateTime @default(now())
 }
 
-model Ward {
-  id        String    @id @default(uuid())
-  name      String
-  storeName String?
-  remark    String?
-  status    String    @default("Active")
-  createdAt DateTime  @default(now())
-  bedrooms  Bedroom[]
-}
-
-model Bedroom {
-  id           String   @id @default(uuid())
-  wardId       String
-  roomNumber   String
-  name         String
-  bedroomLevel String
-  status       String   @default("Active")
-  createdAt    DateTime @default(now())
-  ward         Ward     @relation(fields: [wardId], references: [id])
-  beds         Bed[]
-}
-
-model Bed {
-  id         String   @id @default(uuid())
-  bedroomId  String
-  serialId   String
-  status     String   @default("Available")
-  activeness String   @default("Active")
-  createdAt  DateTime @default(now())
-  bedroom    Bedroom  @relation(fields: [bedroomId], references: [id])
-}
-
 model MarkupPrice {
   id         String   @id @default(uuid())
   name       String
@@ -1800,20 +1764,27 @@ model DiscountRequest {
 }
 
 model Ward {
-  id        String   @id @default(cuid())
-  name      String   @unique
-  createdAt DateTime @default(now())
-  bedrooms  Bedroom[]
+  id         String      @id @default(cuid())
+  name       String      @unique
+  storeName  String?
+  remark     String?
+  status     String      @default("Active")
+  createdAt  DateTime    @default(now())
+  bedrooms   Bedroom[]
   admissions Admission[]
 }
 
 model Bedroom {
-  id       String @id @default(cuid())
-  name     String
-  level    String?
-  wardId   String
-  ward     Ward   @relation(fields: [wardId], references: [id])
-  beds     Bed[]
+  id           String   @id @default(cuid())
+  name         String
+  level        String?
+  roomNumber   String?
+  bedroomLevel String?
+  status       String   @default("Active")
+  wardId       String
+  createdAt    DateTime @default(now())
+  ward         Ward     @relation(fields: [wardId], references: [id])
+  beds         Bed[]
 }
 
 enum BedStatus {
@@ -1824,11 +1795,14 @@ enum BedStatus {
 }
 
 model Bed {
-  id        String    @id @default(cuid())
-  bedNumber String
-  bedroomId String
-  bedroom   Bedroom   @relation(fields: [bedroomId], references: [id])
-  status    BedStatus @default(FREE)
+  id         String      @id @default(cuid())
+  bedNumber  String?
+  serialId   String?
+  activeness String      @default("Active")
+  createdAt  DateTime    @default(now())
+  bedroomId  String
+  bedroom    Bedroom     @relation(fields: [bedroomId], references: [id])
+  status     BedStatus   @default(FREE)
   admissions Admission[]
 }
 
@@ -1839,25 +1813,25 @@ enum AdmissionStatus {
 }
 
 model Admission {
-  id                String          @id @default(cuid())
-  patientId         String
-  patient           Patient         @relation(fields: [patientId], references: [id])
+  id                   String          @id @default(cuid())
+  patientId            String
+  patient              Patient         @relation(fields: [patientId], references: [id])
   admittingPhysicianId String
-  admittingPhysician   User         @relation("AdmittingPhysician", fields: [admittingPhysicianId], references: [id])
-  wardId            String
-  ward              Ward            @relation(fields: [wardId], references: [id])
-  bedId             String
-  bed               Bed             @relation(fields: [bedId], references: [id])
-  diagnosis         String?
-  reason            String?
-  urgency           String?
-  patientCondition  String?
-  admissionType     String?
-  expectedDischarge DateTime?
-  admissionDate     DateTime        @default(now())
-  dischargeDate     DateTime?
-  dischargeOrderedAt DateTime?
-  dischargeReason   String?
-  status            AdmissionStatus @default(ADMITTED)
-  createdAt         DateTime        @default(now())
+  admittingPhysician   User            @relation("AdmittingPhysician", fields: [admittingPhysicianId], references: [id])
+  wardId               String
+  ward                 Ward            @relation(fields: [wardId], references: [id])
+  bedId                String
+  bed                  Bed             @relation(fields: [bedId], references: [id])
+  diagnosis            String?
+  reason               String?
+  urgency              String?
+  patientCondition     String?
+  admissionType        String?
+  expectedDischarge    DateTime?
+  admissionDate        DateTime        @default(now())
+  dischargeDate        DateTime?
+  dischargeOrderedAt   DateTime?
+  dischargeReason      String?
+  status               AdmissionStatus @default(ADMITTED)
+  createdAt            DateTime        @default(now())
 }
