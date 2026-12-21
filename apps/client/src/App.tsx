@@ -7,79 +7,78 @@ import { ProtectedRoute, RoleRoute } from "./components/ProtectedRoute";
 import { SocketProvider } from "./components/SocketProvider";
 import { AppShell } from "./components/AppShell";
 import { ErrorBoundary } from "./components/ErrorBoundary";
-import Landing from "./pages/Landing";
-import LoginPage from "./pages/Login";
-import ForgotPassword from "./pages/ForgotPassword";
-import VerifyEmail from "./pages/VerifyEmail";
-import ProcedureTypes from "./pages/ProcedureTypes";
-import Procedures from "./pages/Procedures";
-import ProcedureTemplates from "./pages/ProcedureTemplates";
-import OAuthCallback from "./pages/OAuthCallback";
-import Assignments from "./pages/Assignments";
-import CancelledAppointments from "./pages/CancelledAppointments";
-import Triage from "./pages/Triage";
-import Visits from "./pages/Visits";
-import BoardMembers from "./pages/BoardMembers";
-import Rooms from "./pages/Rooms";
-import Machines from "./pages/Machines";
-import Meal from "./pages/Meal";
-import SurgeryAppointments from "./pages/SurgeryAppointments";
-import OutsideOrders from "./pages/OutsideOrders";
-import MealService from "./pages/MealService";
-import AmbulanceService from "./pages/AmbulanceService";
-import Vaccines from "./pages/Vaccines";
-import PhysicalExamOptions from "./pages/PhysicalExamOptions";
-import Suppliers from "./pages/Suppliers";
-import DialysisMachine from "./pages/DialysisMachine";
-import LabResultTemplate from "./pages/LabResultTemplate";
-import MappingTable from "./pages/MappingTable";
-import ServiceChargeList from "./pages/ServiceChargeList";
-import LabTests from "./pages/LabTests";
-import Consultation from "./pages/Consultation";
-import AvailableTests from "./pages/AvailableTests";
-import DischargeEducation from "./pages/DischargeEducation";
-import Queues from "./pages/Queues";
-import Users from "./pages/Users";
-import UserDetails from "./pages/UserDetails";
-import Groups from "./pages/Groups";
-import ResultProgress from "./pages/ResultProgress";
-import OtherServices from "./pages/OtherServices";
-import AllergySettings from "./pages/AllergySettings";
-import MeasuringUnits from "./pages/MeasuringUnits";
-import Wards from "./pages/Wards";
+import Landing from "./pages/misc/Landing";
+import LoginPage from "./pages/auth/Login";
+import ForgotPassword from "./pages/auth/ForgotPassword";
+import VerifyEmail from "./pages/auth/VerifyEmail";
+import ProcedureTypes from "./pages/clinical/ProcedureTypes";
+import Procedures from "./pages/clinical/Procedures";
+import ProcedureTemplates from "./pages/clinical/ProcedureTemplates";
+import OAuthCallback from "./pages/auth/OAuthCallback";
+import Assignments from "./pages/assignments/Assignments";
+import CancelledAppointments from "./pages/appointments/CancelledAppointments";
+import Triage from "./pages/patients/Triage";
+import Visits from "./pages/patients/Visits";
+import BoardMembers from "./pages/admin/BoardMembers";
+import Rooms from "./pages/wards/Rooms";
+import Machines from "./pages/wards/Machines";
+import Meal from "./pages/wards/Meal";
+import SurgeryAppointments from "./pages/appointments/SurgeryAppointments";
+import OutsideOrders from "./pages/wards/OutsideOrders";
+import MealService from "./pages/wards/MealService";
+import AmbulanceService from "./pages/wards/AmbulanceService";
+import Vaccines from "./pages/clinical/Vaccines";
+import PhysicalExamOptions from "./pages/clinical/PhysicalExamOptions";
+import Suppliers from "./pages/pharmacy/Suppliers";
+import DialysisMachine from "./pages/wards/DialysisMachine";
+import LabResultTemplate from "./pages/lab/LabResultTemplate";
+import MappingTable from "./pages/lab/MappingTable";
+import ServiceChargeList from "./pages/billing/ServiceChargeList";
+import LabTests from "./pages/lab/LabTests";
+import Consultation from "./pages/patients/Consultation";
+import AvailableTests from "./pages/lab/AvailableTests";
+import DischargeEducation from "./pages/patients/DischargeEducation";
+import Queues from "./pages/queue/Queues";
+import Users from "./pages/admin/Users";
+import UserDetails from "./pages/admin/UserDetails";
+import Groups from "./pages/admin/Groups";
+import ResultProgress from "./pages/queue/ResultProgress";
+import OtherServices from "./pages/clinical/OtherServices";
+import AllergySettings from "./pages/clinical/AllergySettings";
+import MeasuringUnits from "./pages/pharmacy/MeasuringUnits";
+import Wards from "./pages/wards/Wards";
 
-import MarkupPrices from "./pages/MarkupPrices";
-import DepositOptions from "./pages/DepositOptions";
-import Events from "./pages/Events";
-import ChiefComplaints from "./pages/ChiefComplaints";
-import RiskFactors from "./pages/RiskFactors";
-import PlaneOfCare from "./pages/PlaneOfCare";
-import Holidays from "./pages/Holidays";
-import ServiceTemplates from "./pages/ServiceTemplates";
-import WardDetails from "./pages/WardDetails";
-import Banks from "./pages/Banks";
-import PosMachines from "./pages/PosMachines";
-import Payment from "./pages/Payment";
-import PosUsers from "./pages/PosUsers";
-import CorrelatedFee from "./pages/CorrelatedFee";
-import TimeBasedPricing from "./pages/TimeBasedPricing";
-import Deposit from "./pages/Deposit";
-import DepositSetting from "./pages/DepositSetting";
-import MedicalCheckupPackage from "./pages/MedicalCheckupPackage";
-import CreditPackage from "./pages/CreditPackage";
-import DiscountRequest from "./pages/DiscountRequest";
-import ItemReturnApproval from "./pages/ItemReturnApproval";
-import DialysisService from "./pages/DialysisService";
-import CostOfItems from "./pages/CostOfItems";
-import Fees from "./pages/Fees";
-import BedAssignment from "./pages/BedAssignment";
-import Discharge from "./pages/Discharge";
-import AdmissionForm from "./pages/AdmissionForm";
-import BedStatus from "./pages/BedStatus";
-import ConsumablesUsageReport from "./pages/ConsumablesUsageReport";
-import GroupDetails from "./pages/GroupDetails";
-import EditPatient from "./pages/EditPatient";
-import OPDObservation from "./pages/OPDObservation";
+import MarkupPrices from "./pages/billing/MarkupPrices";
+import DepositOptions from "./pages/billing/DepositOptions";
+import Events from "./pages/appointments/Events";
+import ChiefComplaints from "./pages/clinical/ChiefComplaints";
+import RiskFactors from "./pages/clinical/RiskFactors";
+import PlaneOfCare from "./pages/clinical/PlaneOfCare";
+import Holidays from "./pages/appointments/Holidays";
+import ServiceTemplates from "./pages/clinical/ServiceTemplates";
+import WardDetails from "./pages/wards/WardDetails";
+import Banks from "./pages/billing/Banks";
+import PosMachines from "./pages/billing/PosMachines";
+import Payment from "./pages/billing/Payment";
+import PosUsers from "./pages/billing/PosUsers";
+import CorrelatedFee from "./pages/billing/CorrelatedFee";
+import TimeBasedPricing from "./pages/billing/TimeBasedPricing";
+import Deposit from "./pages/billing/Deposit";
+import DepositSetting from "./pages/billing/DepositSetting";
+import MedicalCheckupPackage from "./pages/clinical/MedicalCheckupPackage";
+import CreditPackage from "./pages/billing/CreditPackage";
+import DiscountRequest from "./pages/billing/DiscountRequest";
+import ItemReturnApproval from "./pages/pharmacy/ItemReturnApproval";
+import DialysisService from "./pages/wards/DialysisService";
+import CostOfItems from "./pages/pharmacy/CostOfItems";
+import Fees from "./pages/billing/Fees";
+import Discharge from "./pages/patients/Discharge";
+import AdmissionForm from "./pages/patients/AdmissionForm";
+import BedStatus from "./pages/patients/BedStatus";
+import ConsumablesUsageReport from "./pages/pharmacy/ConsumablesUsageReport";
+import GroupDetails from "./pages/admin/GroupDetails";
+import EditPatient from "./pages/patients/EditPatient";
+import OPDObservation from "./pages/patients/OPDObservation";
 /**
  * Route-level code splitting.
  *
@@ -93,62 +92,62 @@ import OPDObservation from "./pages/OPDObservation";
  * reset, email verification, the OAuth callback) stay in the entry bundle: they
  * are the critical path, and lazy-loading them would only add a round trip.
  */
-const PatientRegistration = lazy(() => import("./pages/PatientRegistration"));
-const PatientList = lazy(() => import("./pages/PatientList"));
-const PatientDetail = lazy(() => import("./pages/PatientDetail"));
-const DepartmentManagement = lazy(() => import("./pages/DepartmentManagement"));
-const HospitalSettings = lazy(() => import("./pages/HospitalSettings"));
-const StaffManagement = lazy(() => import("./pages/StaffManagement"));
-const UserManagement = lazy(() => import("./pages/UserManagement"));
-const HolidayCalendar = lazy(() => import("./pages/HolidayCalendar"));
-const AccountSettings = lazy(() => import("./pages/AccountSettings"));
-const DoctorSearch = lazy(() => import("./pages/DoctorSearch"));
-const DoctorProfile = lazy(() => import("./pages/DoctorProfile"));
-const BookingConfirm = lazy(() => import("./pages/BookingConfirm"));
-const MyAppointments = lazy(() => import("./pages/MyAppointments"));
-const DoctorSchedule = lazy(() => import("./pages/DoctorSchedule"));
-const LiveQueue = lazy(() => import("./pages/LiveQueue"));
-const NotificationPreferences = lazy(() => import("./pages/NotificationPreferences"));
-const ChatPage = lazy(() => import("./pages/ChatPage"));
-const ReceptionDesk = lazy(() => import("./pages/ReceptionDesk"));
-const QueueDisplay = lazy(() => import("./pages/QueueDisplay"));
-const FavouriteDoctors = lazy(() => import("./pages/FavouriteDoctors"));
-const MyBills = lazy(() => import("./pages/MyBills"));
-const BillingConsole = lazy(() => import("./pages/BillingConsole"));
-const PaymentHistory = lazy(() => import("./pages/PaymentHistory"));
-const Referrals = lazy(() => import("./pages/Referrals"));
-const MyReferrals = lazy(() => import("./pages/MyReferrals"));
-const MyRecords = lazy(() => import("./pages/MyRecords"));
-const MyPrescriptions = lazy(() => import("./pages/MyPrescriptions"));
-const SOAPNoteEditor = lazy(() => import("./pages/SOAPNoteEditor"));
-const KnowledgeBase = lazy(() => import("./pages/KnowledgeBase"));
-const PrescriptionEditor = lazy(() => import("./pages/PrescriptionEditor"));
-const Pharmacy = lazy(() => import("./pages/Pharmacy"));
-const Lab = lazy(() => import("./pages/Lab"));
-const MyLabResults = lazy(() => import("./pages/MyLabResults"));
-const AdminAnalytics = lazy(() => import("./pages/AdminAnalytics"));
+const PatientRegistration = lazy(() => import("./pages/patients/PatientRegistration"));
+const PatientList = lazy(() => import("./pages/patients/PatientList"));
+const PatientDetail = lazy(() => import("./pages/patients/PatientDetail"));
+const DepartmentManagement = lazy(() => import("./pages/admin/DepartmentManagement"));
+const HospitalSettings = lazy(() => import("./pages/admin/HospitalSettings"));
+const StaffManagement = lazy(() => import("./pages/admin/StaffManagement"));
+const UserManagement = lazy(() => import("./pages/admin/UserManagement"));
+const HolidayCalendar = lazy(() => import("./pages/appointments/HolidayCalendar"));
+const AccountSettings = lazy(() => import("./pages/dashboard/AccountSettings"));
+const DoctorSearch = lazy(() => import("./pages/appointments/DoctorSearch"));
+const DoctorProfile = lazy(() => import("./pages/appointments/DoctorProfile"));
+const BookingConfirm = lazy(() => import("./pages/appointments/BookingConfirm"));
+const MyAppointments = lazy(() => import("./pages/appointments/MyAppointments"));
+const DoctorSchedule = lazy(() => import("./pages/appointments/DoctorSchedule"));
+const LiveQueue = lazy(() => import("./pages/queue/LiveQueue"));
+const NotificationPreferences = lazy(() => import("./pages/dashboard/NotificationPreferences"));
+const ChatPage = lazy(() => import("./pages/chat/ChatPage"));
+const ReceptionDesk = lazy(() => import("./pages/patients/ReceptionDesk"));
+const QueueDisplay = lazy(() => import("./pages/queue/QueueDisplay"));
+const FavouriteDoctors = lazy(() => import("./pages/appointments/FavouriteDoctors"));
+const MyBills = lazy(() => import("./pages/billing/MyBills"));
+const BillingConsole = lazy(() => import("./pages/billing/BillingConsole"));
+const PaymentHistory = lazy(() => import("./pages/billing/PaymentHistory"));
+const Referrals = lazy(() => import("./pages/patients/Referrals"));
+const MyReferrals = lazy(() => import("./pages/patients/MyReferrals"));
+const MyRecords = lazy(() => import("./pages/patients/MyRecords"));
+const MyPrescriptions = lazy(() => import("./pages/pharmacy/MyPrescriptions"));
+const SOAPNoteEditor = lazy(() => import("./pages/patients/SOAPNoteEditor"));
+const KnowledgeBase = lazy(() => import("./pages/chat/KnowledgeBase"));
+const PrescriptionEditor = lazy(() => import("./pages/patients/PrescriptionEditor"));
+const Pharmacy = lazy(() => import("./pages/pharmacy/Pharmacy"));
+const Lab = lazy(() => import("./pages/lab/Lab"));
+const MyLabResults = lazy(() => import("./pages/lab/MyLabResults"));
+const AdminAnalytics = lazy(() => import("./pages/admin/AdminAnalytics"));
 
 // The dashboard module exports one component per role from a single file.
 const AdminDashboard = lazy(() =>
-  import("./pages/Dashboard").then((m) => ({ default: m.AdminDashboard })),
+  import("./pages/dashboard/Dashboard").then((m) => ({ default: m.AdminDashboard })),
 );
 const DoctorDashboard = lazy(() =>
-  import("./pages/Dashboard").then((m) => ({ default: m.DoctorDashboard })),
+  import("./pages/dashboard/Dashboard").then((m) => ({ default: m.DoctorDashboard })),
 );
 const PatientDashboard = lazy(() =>
-  import("./pages/Dashboard").then((m) => ({ default: m.PatientDashboard })),
+  import("./pages/dashboard/Dashboard").then((m) => ({ default: m.PatientDashboard })),
 );
 const ReceptionistDashboard = lazy(() =>
-  import("./pages/Dashboard").then((m) => ({ default: m.ReceptionistDashboard })),
+  import("./pages/dashboard/Dashboard").then((m) => ({ default: m.ReceptionistDashboard })),
 );
 const PharmacistDashboard = lazy(() =>
-  import("./pages/Dashboard").then((m) => ({ default: m.PharmacistDashboard })),
+  import("./pages/dashboard/Dashboard").then((m) => ({ default: m.PharmacistDashboard })),
 );
 const LabDashboard = lazy(() =>
-  import("./pages/Dashboard").then((m) => ({ default: m.LabDashboard })),
+  import("./pages/dashboard/Dashboard").then((m) => ({ default: m.LabDashboard })),
 );
 const AccountantDashboard = lazy(() =>
-  import("./pages/Dashboard").then((m) => ({ default: m.AccountantDashboard })),
+  import("./pages/dashboard/Dashboard").then((m) => ({ default: m.AccountantDashboard })),
 );
 
 /**
@@ -532,7 +531,6 @@ function RoutesWithKey() {
   <Route path="consumables-usage-report" element={<ConsumablesUsageReport />} />
 </Route>
 <Route path="/bed-management">
-  <Route path="assignment" element={<BedAssignment />} />
   <Route path="discharge" element={<Discharge />} />
   <Route path="admission" element={<AdmissionForm />} />
   <Route path="status" element={<BedStatus />} />

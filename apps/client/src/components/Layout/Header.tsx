@@ -18,9 +18,7 @@ export default function Header({ onOpenSearch }: { onOpenSearch?: () => void }) 
       
       {/* Left Side */}
       <div className="min-w-0">
-        <div className="truncate text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-          {t("common:appName")}
-        </div>
+        
         {user?.role && (
           <div className="truncate text-base font-semibold text-foreground">
             {user.role.replace("_", " ")} workspace

@@ -17,6 +17,10 @@ export const appointmentApi = {
 
   listMine: (params?: Record<string, unknown>) =>
     api.get("/appointments/mine", { params }).then((r) => r.data),
+    getAssignmentsTable: (params?: { search?: string }) =>
+    api.get("/appointments/assignments-table", { params }).then((r) => r.data),
+      getConsultationsTable: (params?: { search?: string; showOnlyMine?: boolean }) =>
+    api.get("/appointments/consultations-table", { params }).then((r) => r.data),
 
   getById: (id: string) => api.get(`/appointments/${id}`).then((r) => r.data.data),
 
@@ -87,6 +91,7 @@ export const slotApi = {
   generate: (doctorId?: string) =>
     api.post("/appointments/admin/generate-slots", { doctorId }).then((r) => r.data.data),
 };
+
 
 export const doctorSearchApi = {
   search: (params?: Record<string, string | number>) =>

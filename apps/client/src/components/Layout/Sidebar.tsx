@@ -25,17 +25,17 @@ interface NavItem {
   to: string;
   key: string;
   icon: LucideIcon;
-  subItems?: { to: string; key: string }[]; 
+  subItems?: { to: string; key: string }[];
 }
 
 const roleNav: Record<string, NavItem[]> = {
   ADMIN: [
     { to: "/admin", key: "nav:dashboard", icon: Home },
-    
+
     // 1. Patients
-    { 
-      to: "/patients", 
-      key: "nav:patients", 
+    {
+      to: "/patients",
+      key: "nav:patients",
       icon: User,
       subItems: [
         { to: "/patients", key: "Patients" },
@@ -306,7 +306,7 @@ const roleNav: Record<string, NavItem[]> = {
     { to: "/admin/holidays", key: "nav:holidays", icon: CalendarOff },
     { to: "/admin/settings", key: "nav:hospitalSettings", icon: Settings },
   ],
-  
+
   DOCTOR: [
     { to: "/doctor", key: "nav:dashboard", icon: Home },
     { to: "/doctor/schedule", key: "nav:mySchedule", icon: CalendarDays },
@@ -398,19 +398,13 @@ export default function Sidebar() {
 
   return (
     <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col border-e border-sidebar-border bg-sidebar/95 shadow-[12px_0_32px_rgba(15,23,42,0.04)] backdrop-blur lg:w-72">
-      <div className="px-5 py-5">
-        <div className="flex items-center gap-3 rounded-lg border border-sidebar-border bg-background/70 p-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-md bg-primary text-primary-foreground">
-            <Activity className="h-5 w-5" />
-          </span>
-          <div className="min-w-0">
-            <div className="truncate text-lg font-semibold text-primary">{t("common:appName")}</div>
-            {role && (
-              <div className="mt-0.5 truncate text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                {role.replace("_", " ")}
-              </div>
-            )}
-          </div>
+      <div className="px-5 py-4">
+        <div className="flex items-center rounded-lg border border-sidebar-border bg-background/70 px-3 py-2">
+          {role && (
+            <div className="truncate text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              {role.replace("_", " ")}
+            </div>
+          )}
         </div>
       </div>
 
