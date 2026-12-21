@@ -61,12 +61,12 @@ const labExplainOutputSchema = z.object({
  */
 export function labFlagProblem(
   out: { explanation: string; notes: Array<{ test: string; note: string }> },
-  items: Array<{ flag: string | null; labTest: { name: string; code: string } }>,
+  items: Array<{ flag: string | null; labTest: { name: string; code: string | null } }>,
 ): string | null {
   const text = [out.explanation, ...out.notes.map((n) => `${n.test}: ${n.note}`)].join("\n");
   return flagMismatch(
     text,
-    items.map((i) => ({ names: [i.labTest.name, i.labTest.code], flag: i.flag })),
+    items.map((i) => ({ names: [i.labTest.name, i.labTest.code ?? ""], flag: i.flag })),
   );
 }
 
@@ -119,7 +119,7 @@ export async function explainLabReport(orderId: string, actor: Actor): Promise<L
 
   const lines = items.map(
     (i) =>
-      `${i.labTest.code} ${i.labTest.name}: ${i.resultValue} ${i.unit ?? ""}${i.referenceRange ? ` (ref ${i.referenceRange})` : ""}${i.flag ? ` [${i.flag}]` : ""}`,
+      `${i.labTest.code ?? ""} ${i.labTest.name}: ${i.resultValue} ${i.unit ?? ""}${i.referenceRange ? ` (ref ${i.referenceRange})` : ""}${i.flag ? ` [${i.flag}]` : ""}`,
   );
   const prompt = [
     "Explain these laboratory results to a patient in plain language.",
@@ -150,9 +150,9 @@ export async function explainLabReport(orderId: string, actor: Actor): Promise<L
       tokensUsed: usage.tokensUsed,
       wasFallback: false,
     });
-    const noteFor = (name: string, code: string): string | undefined => {
+    const noteFor = (name: string, code: string | null): string | undefined => {
       const n = name.toLowerCase();
-      const c = code.toLowerCase();
+      const c = (code ?? "").toLowerCase();
       return result.notes.find((entry) => {
         const t = entry.test.toLowerCase();
         return t.includes(n) || t.includes(c) || n.includes(t);
@@ -812,10 +812,13 @@ export async function explainAppointment(
   }
 
   const department = appointment.doctor.departments[0]?.department?.name ?? null;
+  const slotLine = appointment.slot
+    ? `Scheduled: ${appointment.slot.startTime.toISOString()} – ${appointment.slot.endTime.toISOString()}`
+    : "Scheduled: not scheduled";
   const factSheet = [
     `Appointment ${appointment.appointmentNo}`,
     `Doctor: ${appointment.doctor.fullName}${department ? ` (${department})` : ""}`,
-    `Scheduled: ${appointment.slot.startTime.toISOString()} – ${appointment.slot.endTime.toISOString()}`,
+    slotLine,
     `Status: ${appointment.status}`,
     appointment.reasonNote ? `Reason given: ${appointment.reasonNote}` : "",
     appointment.note?.signedAt

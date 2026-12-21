@@ -54,7 +54,7 @@ export async function loadSource(
       if (!note || note.signedAt === null) return null; // unsigned notes are not embedded
       const addenda = note.addenda.map((a) => `[Addendum] ${a.content}`).join("\n");
       const text = [
-        `Consultation note for visit of ${note.appointment.slot.startTime.toISOString().slice(0, 10)}`,
+        `Consultation note for visit of ${note.appointment.slot ? note.appointment.slot.startTime.toISOString().slice(0, 10) : "unknown date"}`,
         `S: ${note.subjective}`,
         `O: ${note.objective}`,
         `A: ${note.assessment}`,

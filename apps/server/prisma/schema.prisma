@@ -502,7 +502,7 @@ model Appointment {
   appointmentNo     String            @unique
   patientId         String
   doctorId          String
-  slotId            String?           @unique // ← add @unique for 1-to-1 with AppointmentSlot
+  slotId            String?           @unique
   departmentId      String?
   status            AppointmentStatus @default(CONFIRMED)
   source            String?           @default("ONLINE")
@@ -519,17 +519,15 @@ model Appointment {
   createdAt         DateTime          @default(now())
   deletedAt         DateTime?
 
-  patient          Patient           @relation(fields: [patientId], references: [id])
-  doctor           Doctor            @relation(fields: [doctorId], references: [id])
-  slot             AppointmentSlot?  @relation(fields: [slotId], references: [id])
-  department       Department?       @relation(fields: [departmentId], references: [id])
-  chatThread       ChatThread?
-  
-  // ← Add these opposite relation fields:
-  consultationNote ConsultationNote?
-  prescription     Prescription?
-  labOrders        LabOrder[]
-  bill             Bill?
+  patient       Patient           @relation(fields: [patientId], references: [id])
+  doctor        Doctor            @relation(fields: [doctorId], references: [id])
+  slot          AppointmentSlot?  @relation(fields: [slotId], references: [id])
+  department    Department?       @relation(fields: [departmentId], references: [id])
+  chatThread    ChatThread?
+  note          ConsultationNote?
+  prescription  Prescription?
+  labOrders     LabOrder[]
+  bill          Bill?
 }
 
 model QueueToken {
@@ -1783,6 +1781,7 @@ model Bedroom {
   status       String   @default("Active")
   wardId       String
   createdAt    DateTime @default(now())
+  
   ward         Ward     @relation(fields: [wardId], references: [id])
   beds         Bed[]
 }

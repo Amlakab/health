@@ -310,11 +310,12 @@ export async function getPreviousNote(appointmentId: string, actor: Actor) {
   // late would otherwise sort as the most recent visit.
   return prisma.consultationNote.findFirst({
     where: {
-      signedAt: { not: null },
       appointment: {
         patientId: appointment.patientId,
-        slot: { startTime: { lt: appointment.slot.startTime } },
         deletedAt: null,
+        ...(appointment.slot
+          ? { slot: { startTime: { lt: appointment.slot.startTime } } }
+          : {}),
       },
     },
     include: {

@@ -54,6 +54,7 @@ export async function sendAppointmentReminder(
 
   if (!appointment || appointment.deletedAt) return "skipped";
   if (appointment.status !== "CONFIRMED" && appointment.status !== "CHECKED_IN") return "skipped";
+  if (!appointment.slot) return "skipped";
 
   const alreadySent = await prisma.notification.findFirst({
     where: {

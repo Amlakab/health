@@ -92,7 +92,7 @@ export async function createLabTest(data: {
   category?: string;
   sampleType?: string;
 }) {
-  return prisma.labTest.create({ data });
+  return prisma.labTest.create({ data: { ...data, price: data.price ?? 0 } });
 }
 
 export async function deleteLabTest(id: string) {

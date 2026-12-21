@@ -130,7 +130,7 @@ async function patientDashboard(userId: string): Promise<DashboardData> {
           {
             id: nextAppointment.id,
             label: nextAppointment.doctor.fullName,
-            subtitle: nextAppointment.slot.startTime.toISOString(),
+            subtitle: nextAppointment.slot?.startTime.toISOString() ?? "",
             href: "/patient/appointments",
           },
         ]
@@ -285,7 +285,7 @@ async function doctorDashboard(userId: string): Promise<DashboardData> {
     items: todaysQueue.map((a) => ({
       id: a.id,
       label: a.patient.fullName,
-      subtitle: a.slot.startTime.toISOString(),
+      subtitle: a.slot?.startTime.toISOString() ?? "",
       meta: a.status,
       href: `/consultation/${a.id}`,
     })),
