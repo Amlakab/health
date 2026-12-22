@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join, dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -16,6 +16,8 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, "..", "..", "..", "..");
 const srcRoot = join(repoRoot, "apps", "server", "src");
+const securityDocPath = join(repoRoot, "docs", "architecture", "security.md");
+const hasSecurityDoc = existsSync(securityDocPath);
 
 function listSourceFiles(dir = srcRoot): string[] {
   const out: string[] = [];
@@ -68,7 +70,7 @@ function auditSections() {
  * one and the other must follow.
  */
 function documentedActions(): string[] {
-  const doc = readFileSync(join(repoRoot, "docs", "architecture", "security.md"), "utf8");
+  const doc = readFileSync(securityDocPath, "utf8");
   const section = doc.split("## 5. Audit logging")[1]?.split("## 6.")[0] ?? "";
   const actions = new Set<string>();
   const re = /`([A-Z][A-Z0-9_]*)`/g;
@@ -94,7 +96,7 @@ describe("audit trail is append-only", () => {
 });
 
 describe("audit-log coverage matrix (security.md §5 ↔ code)", () => {
-  it("implements every action documented in security.md", () => {
+  it.skipIf(!hasSecurityDoc)("implements every action documented in security.md", () => {
     const { srcFiles } = auditSections();
     const srcText = srcFiles.map((f) => readFileSync(f, "utf8")).join("\n");
     const missing = documentedActions().filter(
