@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
 import { render } from "@testing-library/react";
 import { axe } from "jest-axe";
+import { MemoryRouter } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 /**
  * Accessibility assertions on the three flows that carry the most real-world
@@ -29,20 +31,38 @@ vi.mock("react-router-dom", async (importOriginal) => {
   };
 });
 
+function makeQueryClient() {
+  return new QueryClient({
+    defaultOptions: {
+      queries: { retry: false },
+      mutations: { retry: false },
+    },
+  });
+}
+
+function renderInProviders(ui: React.ReactElement) {
+  const client = makeQueryClient();
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter>{ui}</MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
 describe("patient login flow accessibility", () => {
-  vi.mock("../hooks/mutations/useAuthMutations", () => ({
+  vi.mock("../../hooks/mutations/useAuthMutations", () => ({
     useLogin: () => ({ mutate: vi.fn(), isPending: false, isError: false, error: null }),
   }));
 
   it("has no axe violations", { timeout: 15_000 }, async () => {
     const { default: LoginPage } = await import("../auth/Login");
-    const { container } = render(<LoginPage />);
+    const { container } = renderInProviders(<LoginPage />);
     expect(await axe(container)).toHaveNoViolations();
   });
 });
 
 describe("doctor dashboard accessibility", () => {
-  vi.mock("../hooks/queries/useDashboard", () => ({
+  vi.mock("../../hooks/queries/useDashboard", () => ({
     useDashboard: () => ({
       data: {
         role: "DOCTOR",
@@ -76,13 +96,13 @@ describe("doctor dashboard accessibility", () => {
 
   it("has no axe violations", { timeout: 15_000 }, async () => {
     const { RoleDashboard } = await import("../../components/dashboard/RoleDashboard");
-    const { container } = render(<RoleDashboard title="Doctor dashboard" />);
+    const { container } = renderInProviders(<RoleDashboard title="Doctor dashboard" />);
     expect(await axe(container)).toHaveNoViolations();
   });
 });
 
 describe("reception queue display accessibility", () => {
-  vi.mock("../hooks/queries/useAppointments", () => ({
+  vi.mock("../../hooks/queries/useAppointments", () => ({
     useQueue: () => ({
       data: [
         {
@@ -99,7 +119,7 @@ describe("reception queue display accessibility", () => {
 
   it("has no axe violations", { timeout: 15_000 }, async () => {
     const { default: QueueDisplay } = await import("../queue/QueueDisplay");
-    const { container } = render(<QueueDisplay />);
+    const { container } = renderInProviders(<QueueDisplay />);
     expect(await axe(container)).toHaveNoViolations();
   });
 });

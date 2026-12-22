@@ -15,14 +15,14 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("../hooks/queries/useAuth", () => ({
+vi.mock("../../hooks/queries/useAuth", () => ({
   useMe: () => ({ data: { patient: { id: "p1" } } }),
 }));
 
-vi.mock("../hooks/queries/useClinical", () => ({ usePatientPrescriptions: vi.fn() }));
+vi.mock("../../hooks/queries/useClinical", () => ({ usePatientPrescriptions: vi.fn() }));
 
-vi.mock("../api/clinical", () => ({ prescriptionApi: { downloadPdf: vi.fn() } }));
-vi.mock("../lib/downloadBlob", () => ({ downloadBlob: vi.fn() }));
+vi.mock("../../api/clinical", () => ({ prescriptionApi: { downloadPdf: vi.fn() } }));
+vi.mock("../../lib/downloadBlob", () => ({ downloadBlob: vi.fn() }));
 
 const prescription = {
   id: "rx1",
@@ -76,7 +76,7 @@ describe("MyPrescriptions", () => {
       isError: false,
     } as never);
     const blob = new Blob(["%PDF"], { type: "application/pdf" });
-    vi.mocked(prescriptionApi.downloadPdf).mockResolvedValue(blob);
+    vi.mocked(prescriptionApi.downloadPdf).mockResolvedValue(blob as never);
 
     renderPage();
     await userEvent.click(screen.getByRole("button", { name: /prescription:openPdf/ }));
