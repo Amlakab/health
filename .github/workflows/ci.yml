@@ -264,7 +264,7 @@ jobs:
       # unrelated to the code. Findings still show in the job log.
       - name: Secret scan
         continue-on-error: true
-        uses: gitleaks/gitleaks-action@v2
+        uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
